@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cypher autograder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111418,#e8eaee);--mute:light-dark(#596170,#9aa3b2);--line:light-dark(#e2e5ea,#252b34);--card:light-dark(#f5f6f8,#151a21);--code:light-dark(#f0f2f5,#1a2028);--blue:#0a5cff;--red:#e6261f;--amber:#ffb400;--green:#00a05a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.05;margin:0}
+pre,code,textarea{font-family:"JetBrains Mono",ui-monospace,monospace}
+pre{overflow-x:auto;background:var(--code);padding:10px 12px;border-radius:8px;margin:10px 0;font-size:13.5px;line-height:1.5}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.9em;overflow-wrap:anywhere}
+button,.btn{display:inline-flex;align-items:center;font:600 15px Figtree,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.go{background:var(--blue);border-color:var(--blue);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible,.btn:focus-within{outline:3px solid var(--amber);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+.msg{color:var(--mute)}.tag{font-size:13px;font-weight:600;color:var(--mute)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:600;color:var(--mute)}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding-block:44px 30px}
+.top h1{font-size:clamp(32px,5.5vw,52px);max-width:22ch}
+.top p{max-width:68ch;margin:12px 0 0}
+.meta{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:18px;color:var(--mute);font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;background:var(--card);color:var(--ink)}
+.pill i{width:10px;height:10px;border-radius:50%;background:var(--amber)}
+.pill[data-s=ready] i{background:var(--green)}.pill[data-s=error] i{background:var(--red)}
+.alert{border-left:6px solid var(--red);background:var(--card);padding:10px 14px;border-radius:6px;margin-top:16px}
+</style>
+<header class="top wrap">
+  <h1 id="title">Cypher autograder</h1>
+  <p id="desc"></p>
+  <div class="meta">
+    <span id="count"></span>
+    <span class="pill" id="engine" data-s="loading"><i></i><span>Loading graph engine…</span></span>
+    <button id="retry" hidden>Retry</button>
+  </div>
+  <div id="boot-error" class="alert" hidden></div>
+</header>
+
+<style>
+.line{padding-bottom:20px}
+.stop{position:relative;border-inline-start:8px solid var(--c);padding:0 0 48px 30px;margin-inline-start:11px}
+.stop>h2{font-size:30px;position:relative;margin-bottom:6px}
+.stop>h2::before{content:"";position:absolute;left:-49px;top:-1px;width:30px;height:30px;border-radius:50%;background:var(--bg);border:7px solid var(--c)}
+.qs{list-style:none;padding:0;margin:16px 0;display:grid;gap:10px}
+.qs li{background:var(--card);border-radius:12px;padding:14px 16px}
+.qs p{margin:4px 0 0}
+.qh{display:flex;justify-content:space-between;gap:12px;font-weight:800}
+</style>
+<main class="wrap line">
+  <section class="stop" style="--c:var(--blue)" id="questions">
+    <h2>Questions</h2>
+    <p class="msg">Each query runs on a fresh copy of the assignment graph. Hidden tests run it again on changed data, so avoid hard-coding answers.</p>
+    <ol class="qs" id="qs"></ol>
+    <div class="row"><button id="template">Download answer template (.csv)</button></div>
+  </section>
+
+  <style>
+  .drop{position:relative;display:grid;place-items:center;text-align:center;gap:4px;min-height:170px;border:3px dashed var(--line);border-radius:16px;padding:22px;cursor:pointer;margin-top:14px}
+  .drop.over{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 12%,transparent)}
+  .drop:focus-within{outline:3px solid var(--amber);outline-offset:2px}
+  .drop b{font-size:20px}
+  #progress{font-weight:600;min-height:1.6em}
+  </style>
+  <section class="stop" style="--c:var(--amber)" id="submit">
+    <h2>Submit</h2>
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept=".csv,text/csv" class="vh">
+      <b>Drop your answers CSV here</b>
+      <span class="msg">or click to choose a file. Two columns, <code>question_id</code> and <code>cypher</code>. Quote any query that has commas or line breaks.</span>
+    </label>
+    <div class="row">
+      <button id="example" hidden>Try the example submission</button>
+      <span id="progress" role="status"></span>
+    </div>
+  </section>
+
+  <style>
+  .score{display:flex;align-items:baseline;gap:10px;font-weight:800;margin-top:12px}.score b{font-size:60px;line-height:1}
+  .bar{height:14px;background:var(--line);border-radius:7px;overflow:hidden;margin:12px 0 6px}.bar i{display:block;height:100%;background:var(--green)}
+  .warn{color:var(--ink);background:var(--card);border-left:6px solid var(--amber);padding:8px 12px 8px 30px;border-radius:6px}
+  .qr{border-top:2px solid var(--line);padding:18px 0 6px}
+  .qr>header{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+  .qr h3{font-size:22px}
+  .tests{list-style:none;padding:0;margin:12px 0;display:grid;gap:10px}
+  .tests>li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px}
+  .st{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px}
+  .st.pass{background:var(--green)}.st.fail,.st.error{background:var(--red)}.st.setup{background:var(--amber);color:#111}.st.missing{background:var(--mute)}
+  .diff{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:8px}
+  .mini table{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace}
+  .err{color:var(--red);white-space:pre-wrap}
+  </style>
+  <section class="stop" style="--c:var(--green)" id="results" hidden>
+    <h2>Results</h2>
+    <div id="summary"></div>
+    <div class="row"><button id="dl-results">Download results (.csv)</button></div>
+    <div id="qresults"></div>
+  </section>
+
+  <style>
+  textarea{width:100%;min-height:130px;padding:12px;border-radius:10px;border:2px solid var(--line);background:var(--code);color:var(--ink);font-size:15px;line-height:1.5;resize:vertical}
+  </style>
+  <section class="stop" style="--c:var(--red)" id="playground">
+    <h2>Explore the graph</h2>
+    <p class="msg">Try queries before you submit. Each run starts from a fresh copy of the assignment graph.</p>
+    <label for="pg" class="vh">Cypher query</label>
+    <textarea id="pg" spellcheck="false">MATCH (n) RETURN labels(n) AS labels, count(*) AS nodes</textarea>
+    <div class="row"><button class="go" id="run">Run query</button><span class="tag">Ctrl/Cmd + Enter</span></div>
+    <div id="pgout"></div>
+  </section>
+</main>
+
+<style>
+.inst{border-top:8px solid var(--ink);padding-block:14px 60px}
+.inst summary{font-weight:800;font-size:22px;cursor:pointer;min-height:44px;display:flex;align-items:center}
+.inst h3{font-size:18px;margin-top:22px}
+.inst ul{padding-left:20px}
+.ok{color:var(--green);font-weight:600}.bad{color:var(--red);font-weight:600}
+</style>
+<details class="inst wrap" id="inst">
+  <summary>Instructor tools</summary>
+  <p class="msg">Load an assignment file, check that its reference queries run, grade a folder of submissions at once, or export a copy of the assignment with the answers hidden.</p>
+  <h3>Assignment</h3>
+  <div class="row">
+    <label class="btn">Load assignment (.json)<input type="file" id="load-a" accept=".json,application/json" class="vh"></label>
+    <button id="check-a">Check assignment</button>
+    <button id="bake">Export student copy (answers hidden)</button>
+  </div>
+  <div id="check-out"></div>
+  <h3>Grade many submissions</h3>
+  <div class="row">
+    <label class="btn">Choose CSV files<input type="file" id="batch" accept=".csv,text/csv" multiple class="vh"></label>
+    <button id="dl-book" hidden>Download gradebook (.csv)</button>
+  </div>
+  <div id="book"></div>
+</details>
+
+<script type="application/json" id="assignment">
+{
+  "title": "Lab 3: Querying a film graph",
+  "description": "Write one Cypher query per question. Put your answers in a CSV with the columns question_id and cypher, then drop it below to see your results.",
+  "timeLimitMs": 5000,
+  "seed": [
+    "CREATE (ana:Person {name: 'Ana Silva', born: 1980}),",
+    "       (ben:Person {name: 'Ben Okafor', born: 1975}),",
+    "       (chen:Person {name: 'Chen Wei', born: 1990}),",
+    "       (dara:Person {name: 'Dara Novak', born: 1985}),",
+    "       (eli:Person {name: 'Eli Haddad', born: 1970}),",
+    "       (f1:Film {title: 'Night Train', released: 1998, genre: 'Thriller'}),",
+    "       (f2:Film {title: 'Paper Moons', released: 2004, genre: 'Drama'}),",
+    "       (f3:Film {title: 'Salt Road', released: 2011, genre: 'Drama'}),",
+    "       (f4:Film {title: 'Glass Harbor', released: 2019, genre: 'Thriller'}),",
+    "       (f5:Film {title: 'Low Tide', released: 2023, genre: 'Comedy'}),",
+    "       (ana)-[:ACTED_IN {role: 'Mara'}]->(f1),",
+    "       (ana)-[:ACTED_IN {role: 'June'}]->(f2),",
+    "       (ana)-[:ACTED_IN {role: 'Iris'}]->(f4),",
+    "       (chen)-[:ACTED_IN {role: 'Leo'}]->(f2),",
+    "       (chen)-[:ACTED_IN {role: 'Sam'}]->(f3),",
+    "       (dara)-[:ACTED_IN {role: 'Ruth'}]->(f3),",
+    "       (dara)-[:ACTED_IN {role: 'Nell'}]->(f4),",
+    "       (dara)-[:ACTED_IN {role: 'Vera'}]->(f5),",
+    "       (ben)-[:DIRECTED]->(f1),",
+    "       (ben)-[:DIRECTED]->(f4),",
+    "       (eli)-[:DIRECTED]->(f2),",
+    "       (eli)-[:DIRECTED]->(f3),",
+    "       (eli)-[:DIRECTED]->(f5),",
+    "       (ana)-[:FOLLOWS]->(chen),",
+    "       (chen)-[:FOLLOWS]->(dara),",
+    "       (dara)-[:FOLLOWS]->(eli),",
+    "       (ben)-[:FOLLOWS]->(ana)"
+  ],
+  "questions": [
+    {
+      "id": "q1",
+      "points": 2,
+      "prompt": "Return the title and release year of every film released after 2000, newest first.",
+      "reference": "MATCH (f:Film) WHERE f.released > 2000 RETURN f.title AS title, f.released AS year ORDER BY year DESC",
+      "ordered": true,
+      "tests": [
+        {
+          "name": "Assignment graph"
+        },
+        {
+          "name": "Films added before and after 2000",
+          "hidden": true,
+          "seedAppend": "CREATE (:Film {title: 'Early Frost', released: 1999}), (:Film {title: 'New Dawn', released: 2025})"
+        }
+      ]
+    },
+    {
+      "id": "q2",
+      "points": 2,
+      "prompt": "For each person who has acted in at least one film, return their name and how many films they acted in.",
+      "reference": "MATCH (p:Person)-[:ACTED_IN]->(f:Film) RETURN p.name AS name, count(f) AS films",
+      "tests": [
+        {
+          "name": "Assignment graph"
+        },
+        {
+          "name": "A director who also acts",
+          "hidden": true,
+          "seedAppend": "MATCH (e:Person {name: 'Eli Haddad'}), (f:Film {title: 'Low Tide'}) CREATE (e)-[:ACTED_IN {role: 'Cameo'}]->(f)"
+        }
+      ]
+    },
+    {
+      "id": "q3",
+      "points": 2,
+      "prompt": "Return the names of everyone who has acted in a film with the person named in the parameter `$name`. List each name once, and leave out the person themselves.",
+      "reference": "MATCH (:Person {name: $name})-[:ACTED_IN]->(:Film)<-[:ACTED_IN]-(co:Person) RETURN DISTINCT co.name AS name",
+      "tests": [
+        {
+          "name": "$name = 'Ana Silva'",
+          "params": {
+            "name": "Ana Silva"
+          }
+        },
+        {
+          "name": "$name = 'Dara Novak'",
+          "params": {
+            "name": "Dara Novak"
+          }
+        },
+        {
+          "name": "Someone with no co-stars",
+          "hidden": true,
+          "params": {
+            "name": "Ben Okafor"
+          }
+        }
+      ]
+    },
+    {
+      "id": "q4",
+      "points": 2,
+      "prompt": "Starting from Ben Okafor, find everyone he can reach by following 1 to 3 `FOLLOWS` relationships. Return each person's name and the fewest hops needed, closest first, with ties sorted by name.",
+      "reference": "MATCH p = (:Person {name: 'Ben Okafor'})-[:FOLLOWS*1..3]->(x:Person) RETURN x.name AS name, min(length(p)) AS hops ORDER BY hops, name",
+      "ordered": true,
+      "tests": [
+        {
+          "name": "Assignment graph"
+        },
+        {
+          "name": "A shortcut creates a tie",
+          "hidden": true,
+          "seedAppend": "MATCH (b:Person {name: 'Ben Okafor'}), (d:Person {name: 'Dara Novak'}) CREATE (b)-[:FOLLOWS]->(d)"
+        }
+      ]
+    },
+    {
+      "id": "q5",
+      "points": 2,
+      "write": true,
+      "prompt": "Ben Okafor reviewed Low Tide and rated it 4. Record this as a `REVIEWED` relationship with a `rating` property, without creating any new nodes.",
+      "reference": "MATCH (p:Person {name: 'Ben Okafor'}), (f:Film {title: 'Low Tide'}) CREATE (p)-[:REVIEWED {rating: 4}]->(f)",
+      "tests": [
+        {
+          "name": "The review is in the graph",
+          "check": "MATCH (p:Person)-[r:REVIEWED]->(f:Film) RETURN p.name AS reviewer, f.title AS film, r.rating AS rating"
+        },
+        {
+          "name": "No new nodes were created",
+          "check": "MATCH (n) RETURN count(n) AS nodes"
+        }
+      ]
+    }
+  ]
+}
+</script>
+<script type="text/csv" id="example-csv">
+question_id,cypher
+q1,"MATCH (f:Film)
+WHERE f.released > 2000
+RETURN f.title AS title, f.released AS year
+ORDER BY year"
+q2,"MATCH (p:Person)-[:ACTED_IN]->(f:Film)
+RETURN p.name AS actor, count(*) AS films"
+q3,"MATCH (:Person {name: 'Ana Silva'})-[:ACTED_IN]->(:Film)<-[:ACTED_IN]-(co:Person)
+RETURN DISTINCT co.name"
+q4,"MATCH p = (:Person {name: 'Ben Okafor'})-[:FOLLOWS*1..3]->(x:Person)
+RETURN x.name AS name, min(length(p)) AS hops
+ORDER BY hops, name"
+q5,"MERGE (:Person {name: 'Ben Okafor'})-[:REVIEWED {rating: 4}]->(:Film {title: 'Low Tide'})"
+</script>
+
+<script>
+{
+// Pinned engine build. Override with ?engine=path/to/relate.js to serve your own copy.
+const DEFAULT_ENGINE = 'https://cdn.jsdelivr.net/npm/@relate/relate-wasm@1.6.0/relate.js';
+
+// <core>
+const txt = v => Array.isArray(v) ? v.join('\n') : (v == null ? '' : String(v));
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const fmtNum = n => String(Math.round(n * 100) / 100);
+class SetupError extends Error {}
+
+function parseCSV(text) {
+  text = text.replace(/^﻿/, '');
+  const first = text.split(/\r?\n/, 1)[0] || '';
+  const count = d => first.split(d).length - 1;
+  const delim = count(';') > count(',') ? ';' : count('\t') > count(',') ? '\t' : ',';
+  const rows = [];
+  let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; }
+      else f += c;
+    } else if (c === '"' && f.trim() === '') { q = true; f = ''; }
+    else if (c === delim) { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(f); rows.push(row); row = []; f = '';
+    } else f += c;
+  }
+  if (f !== '' || row.length) { row.push(f); rows.push(row); }
+  return rows.filter(r => r.some(c => c.trim() !== ''));
+}
+
+function readSubmission(text, ids) {
+  const rows = parseCSV(text), warn = [], answers = {};
+  if (!rows.length) return { answers, warn: ['The file is empty.'] };
+  const byLower = new Map(ids.map(id => [id.toLowerCase(), id]));
+  const matchId = raw => {
+    const s = String(raw ?? '').trim().toLowerCase();
+    return byLower.get(s) || (/^\d+$/.test(s) ? byLower.get('q' + s) : undefined);
+  };
+  const norm = s => s.trim().toLowerCase().replace(/[\s-]+/g, '_');
+  const head = rows[0].map(norm);
+  let qi = head.findIndex(h => ['question_id', 'question', 'qid', 'id', 'q', 'question_no'].includes(h));
+  let ci = head.findIndex(h => ['cypher', 'query', 'answer', 'code', 'solution'].includes(h));
+  let body = rows.slice(1);
+  if (qi < 0 || ci < 0) {
+    qi = 0; ci = 1;
+    if (matchId(rows[0][0])) body = rows;
+    else warn.push('Header not recognised, so the first two columns were read as question_id and cypher.');
+  }
+  for (const r of body) {
+    const raw = (r[qi] ?? '').trim(), code = (r[ci] ?? '').trim();
+    const id = matchId(raw);
+    if (!id) { if (raw || code) warn.push(`Row for "${raw || '(blank id)'}" doesn't match any question and was skipped.`); continue; }
+    if (id in answers) warn.push(`${id} appears more than once; the last answer was used.`);
+    answers[id] = code;
+  }
+  for (const id of Object.keys(answers)) if (!answers[id]) delete answers[id];
+  return { answers, warn };
+}
+
+const isPath = a => Array.isArray(a) && a.length >= 3 && a.length % 2 === 1 &&
+  a.every((x, i) => x && typeof x === 'object' && x.kind === (i % 2 ? 'relationship' : 'node'));
+const byJSON = (x, y) => { const s = JSON.stringify(x), t = JSON.stringify(y); return s < t ? -1 : s > t ? 1 : 0; };
+
+// Graph values compare by labels/type and properties, never by internal ids.
+function canon(v, sortLists) {
+  if (v === null || v === undefined) return null;
+  if (typeof v === 'bigint') return v.toString();
+  if (typeof v === 'number') return Number.isInteger(v) ? v : Number(v.toPrecision(12));
+  if (Array.isArray(v)) {
+    const a = v.map(x => canon(x, sortLists));
+    return sortLists && !isPath(v) ? a.sort(byJSON) : a;
+  }
+  if (typeof v === 'object') {
+    if (v.kind === 'node') return { '(node)': [...(v.labels || [])].sort(), props: canon(v.properties || {}, sortLists) };
+    if (v.kind === 'relationship') return { '[rel]': v.type, props: canon(v.properties || {}, sortLists) };
+    const o = {};
+    for (const k of Object.keys(v).sort()) o[k] = canon(v[k], sortLists);
+    return o;
+  }
+  return v;
+}
+
+function tableOf(res, sortLists) {
+  const first = res.rows[0];
+  const cols = res.columns || (first && !Array.isArray(first) ? Object.keys(first) : []);
+  const rows = res.rows.map(r => Array.isArray(r) ? r : cols.map(c => r[c]));
+  const keys = rows.map(r => JSON.stringify(r.map(c => canon(c, sortLists))));
+  return { cols, rows, keys, width: cols.length || (rows[0] ? rows[0].length : 0) };
+}
+
+function diffIdx(a, b) {
+  const m = new Map();
+  for (const k of b) m.set(k, (m.get(k) || 0) + 1);
+  const out = [];
+  a.forEach((k, i) => { const c = m.get(k); if (c) m.set(k, c - 1); else out.push(i); });
+  return out;
+}
+
+const colList = cols => cols.length ? ` (${cols.join(', ')})` : '';
+
+function compare(exp, got, o) {
+  if (o.matchColumns && exp.cols.length && exp.cols.join('\u0000') !== got.cols.join('\u0000'))
+    return { pass: false, msg: `Name your columns ${exp.cols.join(', ')}. Yours are ${got.cols.join(', ') || 'missing'}.` };
+  if (exp.width && got.width && exp.width !== got.width)
+    return { pass: false, both: true, msg: `Expected ${plural(exp.width, 'column')}${colList(exp.cols)}, but your query returns ${got.width}${colList(got.cols)}.` };
+  const missing = diffIdx(exp.keys, got.keys).map(i => exp.rows[i]);
+  const extra = diffIdx(got.keys, exp.keys).map(i => got.rows[i]);
+  if (!missing.length && !extra.length) {
+    if (!o.ordered) return { pass: true };
+    const i = exp.keys.findIndex((k, j) => k !== got.keys[j]);
+    if (i < 0) return { pass: true };
+    return { pass: false, wrongOrder: true, msg: `Right rows, wrong order: the first difference is at row ${i + 1}. Check your ORDER BY.` };
+  }
+  const parts = [exp.keys.length === got.keys.length ? 'Right number of rows, but some values differ.'
+    : `Expected ${plural(exp.keys.length, 'row')}, got ${got.keys.length}.`];
+  if (missing.length) parts.push(`${plural(missing.length, 'expected row')} missing.`);
+  if (extra.length) parts.push(`${plural(extra.length, 'row')} that shouldn't be there.`);
+  return { pass: false, msg: parts.join(' '), missing, extra };
+}
+
+// Non-cryptographic hash (cyrb53, two seeds). It hides answers from casual reading only.
+function cyrb(str, seed) {
+  let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, '0');
+}
+const digest = (t, ordered, withCols) => {
+  const s = JSON.stringify([withCols ? t.cols : null, ordered ? t.keys : [...t.keys].sort()]);
+  return cyrb(s, 1) + cyrb(s, 2);
+};
+
+function compareHash(exp, got, o) {
+  if (digest(got, o.ordered, o.matchColumns) === exp.hash) return { pass: true };
+  if (o.matchColumns && exp.cols && exp.cols.join('\u0000') !== got.cols.join('\u0000'))
+    return { pass: false, msg: `Name your columns ${exp.cols.join(', ')}. Yours are ${got.cols.join(', ') || 'missing'}.` };
+  if (exp.width && got.width && exp.width !== got.width)
+    return { pass: false, msg: `Expected ${plural(exp.width, 'column')}, but your query returns ${got.width}.` };
+  if (o.ordered && exp.setHash && digest(got, false, o.matchColumns) === exp.setHash)
+    return { pass: false, msg: 'Right rows, wrong order. Check your ORDER BY.' };
+  if (exp.nrows != null && exp.nrows !== got.keys.length)
+    return { pass: false, msg: `Expected ${plural(exp.nrows, 'row')}, got ${got.keys.length}.` };
+  return { pass: false, msg: 'Your rows don’t match the expected answer.' };
+}
+
+const testsOf = q => (q.tests && q.tests.length ? q.tests : [{}]);
+const optsOf = (q, t) => ({
+  ordered: !!(t.ordered ?? q.ordered ?? false),
+  matchColumns: (t.columns ?? q.columns) === 'match',
+  sortLists: !!(t.sortLists ?? q.sortLists ?? false),
+});
+const limitOf = A => Number(A.timeLimitMs) || 5000;
+
+// Fresh graph -> seed -> run one query -> optional check query.
+async function produce(ctx, q, t, query, isStudent) {
+  const { eng, A } = ctx, lim = limitOf(A);
+  try {
+    await eng.call({ op: 'reset', db: 'g', limit: lim });
+    for (const [label, s] of [['seed', t.seed ?? A.seed], ['seedAppend', t.seedAppend]]) {
+      const script = txt(s);
+      if (!script.trim()) continue;
+      const bad = (await eng.call({ op: 'script', db: 'g', query: script, limit: 60000 }, 70000)).find(e => e.error);
+      if (bad) throw new SetupError(`The ${label} script failed: ${bad.error}`);
+    }
+  } catch (e) {
+    throw e instanceof SetupError ? e : new SetupError('Could not prepare the graph: ' + (e.timeout ? 'timed out' : e.message));
+  }
+  const params = t.params || null;
+  let env;
+  try {
+    if (q.write) {
+      const envs = await eng.call({ op: 'script', db: 'g', query, params, limit: lim }, lim + 3000);
+      env = envs.find(e => e.error) || envs[envs.length - 1] || { columns: [], rows: [], error: null };
+    } else {
+      env = await eng.call({ op: 'exec', db: 'g', query: query.replace(/;\s*$/, ''), params, options: { readOnly: true }, limit: lim }, lim + 3000);
+    }
+  } catch (e) {
+    const m = e.timeout ? `Stopped after ${lim / 1000} s: the query ran too long.`
+      : e.trap ? 'The engine crashed on this query and was restarted.' : String(e.message || e);
+    if (!isStudent) throw new SetupError('The reference query failed: ' + m);
+    return { error: m };
+  }
+  if (env.error) {
+    if (!isStudent) throw new SetupError('The reference query failed: ' + env.error);
+    return { error: env.error };
+  }
+  const check = txt(t.check ?? q.check);
+  if (check.trim()) {
+    let c;
+    try { c = await eng.call({ op: 'exec', db: 'g', query: check, options: { readOnly: true }, limit: 30000 }, 33000); }
+    catch (e) { throw new SetupError('The check query failed: ' + (e.timeout ? 'timed out' : e.message)); }
+    if (c.error) throw new SetupError('The check query failed: ' + c.error);
+    return { columns: c.columns, rows: c.rows };
+  }
+  return { columns: env.columns, rows: env.rows };
+}
+
+async function expectedFor(ctx, q, t, ti) {
+  const key = q.id + '#' + ti;
+  if (ctx.cache.has(key)) return ctx.cache.get(key);
+  const o = optsOf(q, t);
+  let exp;
+  if (t.expectedHash) {
+    exp = { hash: t.expectedHash, setHash: t.expectedSetHash, nrows: t.expectedRows, width: t.expectedWidth, cols: t.expectedColumns };
+  } else if (Array.isArray(t.expected)) {
+    exp = tableOf({ columns: t.expectedColumns || null, rows: t.expected }, o.sortLists);
+  } else {
+    if (!txt(q.reference).trim()) throw new SetupError(`Question ${q.id} has no reference query and no expected rows.`);
+    exp = tableOf(await produce(ctx, q, t, txt(q.reference), false), o.sortLists);
+  }
+  ctx.cache.set(key, exp);
+  return exp;
+}
+
+async function gradeTest(ctx, q, t, ti, answer) {
+  const o = optsOf(q, t);
+  let exp, got;
+  try {
+    exp = await expectedFor(ctx, q, t, ti);
+    got = await produce(ctx, q, t, answer, true);
+  } catch (e) {
+    if (e instanceof SetupError) return { status: 'setup', msg: e.message };
+    throw e;
+  }
+  if (got.error) return { status: 'error', msg: got.error };
+  const g = tableOf(got, o.sortLists);
+  const r = exp.hash ? compareHash(exp, g, o) : compare(exp, g, o);
+  return { status: r.pass ? 'pass' : 'fail', ...r, got: g, exp: exp.hash ? null : exp };
+}
+
+async function gradeSubmission(ctx, answers, onTick) {
+  const out = [];
+  for (const q of ctx.A.questions) {
+    const tests = testsOf(q), answer = answers[q.id];
+    const res = { q, answer, tests: [] };
+    for (let i = 0; i < tests.length; i++) {
+      const t = tests[i];
+      const name = t.name || (tests.length > 1 ? `Test ${i + 1}` : 'Output matches');
+      const r = answer ? await gradeTest(ctx, q, t, i, answer) : { status: 'missing', msg: 'No answer submitted.' };
+      res.tests.push({ name, hidden: !!t.hidden, ...r });
+      if (onTick) onTick();
+    }
+    res.points = q.points ?? 1;
+    res.passed = res.tests.filter(x => x.status === 'pass').length;
+    res.score = Math.round(res.points * res.passed / tests.length * 100) / 100;
+    out.push(res);
+  }
+  return out;
+}
+
+// Replace reference queries and literal answers with hashes of the expected output.
+async function bake(ctx) {
+  const A = structuredClone(ctx.A);
+  for (let qi = 0; qi < ctx.A.questions.length; qi++) {
+    const q = ctx.A.questions[qi], bq = A.questions[qi];
+    bq.tests = structuredClone(testsOf(q));
+    for (let ti = 0; ti < bq.tests.length; ti++) {
+      const t = bq.tests[ti], o = optsOf(q, t);
+      const exp = await expectedFor(ctx, q, testsOf(q)[ti], ti);
+      if (exp.hash) continue;
+      Object.assign(t, {
+        expectedHash: digest(exp, o.ordered, o.matchColumns),
+        expectedSetHash: digest(exp, false, o.matchColumns),
+        expectedRows: exp.keys.length,
+        expectedWidth: exp.width,
+      });
+      if (o.matchColumns) t.expectedColumns = exp.cols;
+      delete t.expected;
+    }
+    delete bq.reference;
+  }
+  return A;
+}
+
+function fmtVal(v, top = true) {
+  if (v === null || v === undefined) return 'null';
+  if (typeof v === 'string') return top ? v : JSON.stringify(v);
+  if (typeof v !== 'object') return String(v);
+  const props = p => { const e = Object.entries(p || {}); return e.length ? ' {' + e.map(([k, x]) => `${k}: ${fmtVal(x, false)}`).join(', ') + '}' : ''; };
+  if (isPath(v)) {
+    let s = fmtVal(v[0], false);
+    for (let i = 1; i < v.length; i += 2) {
+      const r = fmtVal(v[i], false), fwd = v[i].start_node === undefined || v[i].start_node === v[i - 1].id;
+      s += (fwd ? `-${r}->` : `<-${r}-`) + fmtVal(v[i + 1], false);
+    }
+    return s;
+  }
+  if (Array.isArray(v)) return '[' + v.map(x => fmtVal(x, false)).join(', ') + ']';
+  if (v.kind === 'node') return `(${(v.labels || []).map(l => ':' + l).join('')}${props(v.properties)})`;
+  if (v.kind === 'relationship') return `[:${v.type}${props(v.properties)}]`;
+  return '{' + Object.entries(v).map(([k, x]) => `${k}: ${fmtVal(x, false)}`).join(', ') + '}';
+}
+
+const toCSV = rows => rows.map(r => r.map(v => {
+  v = String(v ?? '');
+  return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+}).join(',')).join('\r\n') + '\r\n';
+// </core>
+
+// ---- Engine: Relate WASM, in a worker when possible so a runaway query can be killed ----
+// The same host code runs in the worker or, as a fallback, on the page itself.
+function relateHost() {
+  let mod;
+  const dbs = {};
+  return async data => {
+    if (data.op === 'init') { mod = await import(data.url); await mod.default(); return null; }
+    const db = dbs[data.db] || (dbs[data.db] = new mod.RelateDb());
+    const p = data.params ? JSON.stringify(data.params) : null;
+    if (data.limit) { try { db.setStatementTimeout(data.limit); } catch (e) {} }
+    if (data.op === 'reset') { db.reset(); return null; }
+    if (data.op === 'exec') return JSON.parse(db.execute(data.query, p, data.options || null));
+    if (data.op === 'script') return db.executeScript(data.query, p).map(s => JSON.parse(s));
+    throw new Error('Unknown engine operation: ' + data.op);
+  };
+}
+function isTrap(e) {
+  return e instanceof WebAssembly.RuntimeError ||
+    /recursive use|call stack|too much recursion|unreachable|null pointer/i.test(String((e && e.message) || e));
+}
+const WORKER_SRC = `const run = (${relateHost})();
+const isTrap = ${isTrap};
+self.onmessage = async ({ data }) => {
+  try { self.postMessage({ id: data.id, ok: true, out: await run(data) }); }
+  catch (e) { self.postMessage({ id: data.id, ok: false, msg: String((e && e.message) || e), trap: isTrap(e) }); }
+};`;
+
+class Engine {
+  constructor(url, onStatus) {
+    this.url = url; this.onStatus = onStatus; this.seq = 0; this.pending = new Map();
+    this.inline = false;
+    this.src = URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' }));
+    this.start();
+  }
+  start() {
+    if (this.w) { this.w.terminate(); this.w = null; }
+    for (const p of this.pending.values()) { clearTimeout(p.t); p.rej(new Error('The engine restarted.')); }
+    this.pending.clear();
+    this.onStatus('loading', 'Loading graph engine…');
+    this.ready = (this.inline ? this.initInline() : this.initWorker()).then(
+      () => this.onStatus('ready', 'Engine ready'),
+      e => { this.onStatus('error', 'Engine failed to load: ' + explain(e, this.url)); throw e; });
+    this.ready.catch(() => {});
+  }
+  async initWorker() {
+    let broken = false;
+    try { this.w = new Worker(this.src, { type: 'module' }); } catch (e) { broken = true; }
+    if (!broken) {
+      this.w.onmessage = ({ data }) => {
+        const p = this.pending.get(data.id);
+        if (!p) return;
+        this.pending.delete(data.id); clearTimeout(p.t);
+        data.ok ? p.res(data.out) : p.rej(Object.assign(new Error(data.msg), { trap: data.trap }));
+      };
+      this.w.onerror = e => {
+        e.preventDefault();
+        broken = true;
+        for (const p of this.pending.values()) { clearTimeout(p.t); p.rej(new Error('worker did not start')); }
+        this.pending.clear();
+      };
+      try { return await this.send({ op: 'init', url: this.url }, 180000, false); }
+      catch (e) { if (!broken) throw e; }
+    }
+    // The browser refused the worker (typical for a page opened from a file).
+    // Run the engine on the page instead; Relate's own statement timeout still applies.
+    if (this.w) { this.w.terminate(); this.w = null; }
+    this.inline = true;
+    return this.initInline();
+  }
+  async initInline() {
+    if (!this.run) this.run = relateHost();
+    await this.run({ op: 'init', url: this.url });
+  }
+  send(msg, ms, respawn = true) {
+    if (this.inline) {
+      return this.run(msg).catch(e => { throw Object.assign(e instanceof Error ? e : new Error(String(e)), { trap: isTrap(e) }); });
+    }
+    return new Promise((res, rej) => {
+      const id = ++this.seq;
+      const t = setTimeout(() => {
+        this.pending.delete(id);
+        rej(Object.assign(new Error('timeout'), { timeout: true }));
+        if (respawn) this.start();
+      }, ms);
+      this.pending.set(id, { res, rej, t });
+      this.w.postMessage({ ...msg, id });
+    });
+  }
+  async call(msg, ms = 30000) {
+    await this.ready;
+    try { return await this.send(msg, ms); }
+    catch (e) {
+      if (e.trap && this.inline) {
+        // A crashed WebAssembly module can't be reloaded in place on the page thread.
+        this.ready = Promise.reject(e); this.ready.catch(() => {});
+        this.onStatus('error', 'The engine crashed. Reload the page to continue.');
+      } else if (e.trap) this.start();
+      throw e;
+    }
+  }
+}
+
+function explain(e, url) {
+  const m = String((e && e.message) || e);
+  if (/fetch|import|module|network|load/i.test(m)) {
+    const host = (() => { try { return new URL(url).host; } catch (x) { return url; } })();
+    return `${m}. The page couldn't download the engine from ${host}: check the internet connection, ` +
+      'a firewall or ad blocker, or host the engine files yourself (see README).';
+  }
+  return m;
+}
+
+// ---- Page ----
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtPrompt = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+const sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
+const params = new URLSearchParams(location.search);
+
+function download(name, text, type = 'text/csv') {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  document.body.append(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+function engineStatus(s, m) {
+  const pill = $('#engine');
+  pill.dataset.s = s;
+  pill.querySelector('span').textContent = m;
+  $('#retry').hidden = s !== 'error';
+}
+
+const ctx = { eng: null, A: null, cache: new Map() };
+let lastResults = null, book = [], busy = false;
+const DEFAULT_A = JSON.parse($('#assignment').textContent);
+const EXAMPLE = $('#example-csv').textContent.replace(/^\s*\n/, '');
+
+function progress(m) { $('#progress').textContent = m; }
+function setBusy(b) {
+  busy = b;
+  for (const el of document.querySelectorAll('#example, #run, #check-a, #bake, #file, #batch')) el.disabled = b;
+}
+
+function validate(A) {
+  if (!A || !Array.isArray(A.questions) || !A.questions.length) throw new Error('The assignment needs a non-empty "questions" list.');
+  const seen = new Set();
+  for (const q of A.questions) {
+    q.id = String(q.id ?? '').trim();
+    if (!q.id) throw new Error('Every question needs an "id".');
+    if (seen.has(q.id.toLowerCase())) throw new Error(`Question id "${q.id}" is used twice.`);
+    seen.add(q.id.toLowerCase());
+  }
+  return A;
+}
+
+function loadAssignment(A, isExample) {
+  ctx.A = validate(A);
+  ctx.cache = new Map();
+  $('#title').textContent = A.title || 'Cypher assignment';
+  document.title = (A.title || 'Cypher') + ' · autograder';
+  $('#desc').textContent = A.description || '';
+  const pts = sum(A.questions, q => q.points ?? 1);
+  $('#count').textContent = `${plural(A.questions.length, 'question')} · ${fmtNum(pts)} points`;
+  $('#qs').innerHTML = A.questions.map(q => {
+    const tests = testsOf(q), o = optsOf(q, {});
+    const ps = [...new Set(tests.flatMap(t => Object.keys(t.params || {})))];
+    const notes = [
+      q.write ? 'Changes the graph; graded by inspecting the graph afterwards' : 'Read-only query',
+      o.ordered ? 'Row order matters' : 'Any row order',
+      ps.length ? 'Uses ' + ps.map(p => '$' + p).join(', ') : '',
+      plural(tests.length, 'test'),
+    ].filter(Boolean);
+    const p = q.points ?? 1;
+    return `<li><div class="qh"><span>${esc(q.id)}</span><span>${esc(fmtNum(p))} ${p === 1 ? 'point' : 'points'}</span></div>
+      <p>${fmtPrompt(q.prompt || '')}</p><p class="tag">${notes.map(esc).join(' · ')}</p></li>`;
+  }).join('');
+  $('#example').hidden = !isExample;
+  $('#results').hidden = true;
+  $('#check-out').innerHTML = '';
+  book = []; $('#book').innerHTML = ''; $('#dl-book').hidden = true;
+}
+
+// ---- Results ----
+const GLYPH = { pass: '✓', fail: '✗', error: '!', setup: '?', missing: '–' };
+const LABEL = { pass: 'Passed', fail: 'Failed', error: 'Query error', setup: 'Assignment problem', missing: 'Not answered' };
+
+function mini(title, cols, rows, max = 8) {
+  const shown = rows.slice(0, max);
+  const more = rows.length > max ? ` (first ${max} of ${rows.length})` : '';
+  return `<div class="mini"><div class="tag">${esc(title + more)}</div><div class="scroll"><table>
+    ${cols.length ? `<thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead>` : ''}
+    <tbody>${shown.map(r => `<tr>${r.map(v => `<td>${esc(fmtVal(v))}</td>`).join('')}</tr>`).join('') || '<tr><td class="msg">(no rows)</td></tr>'}</tbody>
+  </table></div></div>`;
+}
+
+function details(x) {
+  if (!x.exp || !x.got) return '';
+  const parts = [];
+  if (x.wrongOrder || x.both) parts.push(mini('Expected', x.exp.cols, x.exp.rows), mini('Yours', x.got.cols, x.got.rows));
+  else {
+    if (x.missing && x.missing.length) parts.push(mini('Missing from your output', x.exp.cols, x.missing));
+    if (x.extra && x.extra.length) parts.push(mini('In your output but not expected', x.got.cols, x.extra));
+  }
+  return parts.length ? `<div class="diff">${parts.join('')}</div>` : '';
+}
+
+function renderTest(x) {
+  let body = '';
+  if (x.status === 'setup') body = `<div class="msg">A problem in the assignment, not your answer: ${esc(x.msg)}</div>`;
+  else if (x.status === 'error') body = `<pre class="err">${esc(x.msg)}</pre>`;
+  else if (x.status === 'fail' && x.hidden) body = '<div class="msg">Hidden test, so no details. Check that your query works on any data, not only the sample graph.</div>';
+  else if (x.status !== 'pass') body = `<div class="msg">${esc(x.msg || '')}</div>${details(x)}`;
+  return `<li><span class="st ${x.status}" title="${LABEL[x.status]}" aria-label="${LABEL[x.status]}">${GLYPH[x.status]}</span>
+    <div><b>${esc(x.name)}</b>${x.hidden ? ' <span class="tag">· hidden</span>' : ''}${body}</div></li>`;
+}
+
+function renderResults(results, label, warn = []) {
+  lastResults = { results, label };
+  const score = sum(results, r => r.score), max = sum(results, r => r.points);
+  const tests = results.flatMap(r => r.tests), passed = tests.filter(t => t.status === 'pass').length;
+  $('#summary').innerHTML = `<div class="score"><b>${fmtNum(score)}</b><span>/ ${fmtNum(max)} points</span></div>
+    <div class="bar"><i style="width:${max ? (score / max) * 100 : 0}%"></i></div>
+    <p class="msg">${passed} of ${plural(tests.length, 'test')} passed${label ? ' · ' + esc(label) : ''}</p>
+    ${warn.length ? `<ul class="warn">${warn.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}`;
+  $('#qresults').innerHTML = results.map(r => `<article class="qr">
+      <header><h3>${esc(r.q.id)}</h3><b>${fmtNum(r.score)} / ${fmtNum(r.points)}</b></header>
+      ${r.q.prompt ? `<p class="msg">${fmtPrompt(r.q.prompt)}</p>` : ''}
+      ${r.answer ? `<pre>${esc(r.answer)}</pre>` : ''}
+      <ul class="tests">${r.tests.map(renderTest).join('')}</ul></article>`).join('');
+  $('#results').hidden = false;
+  $('#results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function resultsCSV(results) {
+  return toCSV([['question_id', 'score', 'points', 'tests_passed', 'tests_total', 'notes'],
+    ...results.map(r => [r.q.id, r.score, r.points, r.passed, r.tests.length,
+      r.tests.filter(t => t.status !== 'pass').map(t => `${t.name}: ${t.hidden && t.status === 'fail' ? 'failed (hidden test)' : t.msg}`).join(' | ')])]);
+}
+
+async function gradeText(text, label) {
+  if (!ctx.A || busy) return;
+  const { answers, warn } = readSubmission(text, ctx.A.questions.map(q => q.id));
+  const total = sum(ctx.A.questions, q => testsOf(q).length);
+  let done = 0;
+  setBusy(true);
+  progress($('#engine').dataset.s === 'ready' ? `Grading… 0 / ${total} tests` : 'Waiting for the engine to load…');
+  try {
+    const results = await gradeSubmission(ctx, answers, () => progress(`Grading… ${++done} / ${total} tests`));
+    progress('');
+    renderResults(results, label, warn);
+  } catch (e) {
+    progress('Grading stopped: ' + e.message);
+  } finally { setBusy(false); }
+}
+
+// ---- Wiring ----
+const drop = $('#drop');
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', async e => {
+  e.preventDefault(); drop.classList.remove('over');
+  const f = e.dataTransfer.files[0];
+  if (f) gradeText(await f.text(), f.name);
+});
+$('#file').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (f) gradeText(await f.text(), f.name);
+});
+$('#example').onclick = () => gradeText(EXAMPLE, 'example submission');
+$('#template').onclick = () => ctx.A && download('answers.csv', toCSV([['question_id', 'cypher'], ...ctx.A.questions.map(q => [q.id, ''])]));
+$('#dl-results').onclick = () => lastResults && download('results.csv', resultsCSV(lastResults.results));
+$('#retry').onclick = () => ctx.eng.start();
+
+$('#run').onclick = async () => {
+  const query = $('#pg').value.trim(), out = $('#pgout');
+  if (!query || !ctx.A || busy) return;
+  const lim = limitOf(ctx.A);
+  setBusy(true);
+  out.innerHTML = '<p class="msg">Running…</p>';
+  try {
+    await ctx.eng.call({ op: 'reset', db: 'pg', limit: lim });
+    const seed = txt(ctx.A.seed);
+    if (seed.trim()) {
+      const bad = (await ctx.eng.call({ op: 'script', db: 'pg', query: seed, limit: 60000 }, 70000)).find(e => e.error);
+      if (bad) throw new Error('The assignment seed failed: ' + bad.error);
+    }
+    const envs = await ctx.eng.call({ op: 'script', db: 'pg', query, limit: lim }, lim + 3000);
+    const env = envs.find(e => e.error) || envs[envs.length - 1];
+    if (!env) out.innerHTML = '<p class="msg">Nothing to run.</p>';
+    else if (env.error) out.innerHTML = `<pre class="err">${esc(env.error)}</pre>`;
+    else {
+      const t = tableOf(env);
+      const stats = Object.entries(env.stats || {}).filter(([, v]) => v).map(([k, v]) => `${k.replace(/_/g, ' ')}: ${v}`).join(', ');
+      out.innerHTML = t.rows.length ? mini(plural(t.rows.length, 'row'), t.cols, t.rows, 200)
+        : `<p class="msg">No rows returned.${stats ? ' ' + esc(stats) + '.' : ''}</p>`;
+    }
+  } catch (e) {
+    out.innerHTML = `<pre class="err">${esc(e.timeout ? `Stopped after ${lim / 1000} s: the query ran too long.` : e.message)}</pre>`;
+  } finally { setBusy(false); }
+};
+$('#pg').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('#run').click(); } });
+
+// ---- Instructor tools ----
+$('#load-a').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  try { loadAssignment(JSON.parse(await f.text()), false); $('#boot-error').hidden = true; $('#check-out').innerHTML = `<p class="ok">Loaded ${esc(f.name)}.</p>`; }
+  catch (err) { $('#check-out').innerHTML = `<p class="bad">Couldn't load ${esc(f.name)}: ${esc(err.message)}</p>`; }
+});
+
+$('#check-a').onclick = async () => {
+  if (!ctx.A || busy) return;
+  setBusy(true);
+  const out = $('#check-out'), lines = [];
+  out.innerHTML = '<p class="msg">Running every reference query…</p>';
+  ctx.cache = new Map();
+  for (const q of ctx.A.questions) {
+    for (const [i, t] of testsOf(q).entries()) {
+      const name = `${q.id} · ${t.name || 'Test ' + (i + 1)}`;
+      try {
+        const exp = await expectedFor(ctx, q, t, i);
+        const n = exp.keys ? exp.keys.length : exp.nrows;
+        lines.push(`<li><span class="ok">OK</span> ${esc(name)}: ${n == null ? 'hashed answer' : plural(n, 'row')}${exp.keys && !n ? ' <span class="bad">(empty: is that intended?)</span>' : ''}</li>`);
+      } catch (e) { lines.push(`<li><span class="bad">Problem</span> ${esc(name)}: ${esc(e.message)}</li>`); }
+    }
+  }
+  out.innerHTML = `<ul>${lines.join('')}</ul>`;
+  setBusy(false);
+};
+
+$('#bake').onclick = async () => {
+  if (!ctx.A || busy) return;
+  setBusy(true);
+  try {
+    const A = await bake(ctx);
+    download('assignment.student.json', JSON.stringify(A, null, 2), 'application/json');
+    $('#check-out').innerHTML = '<p class="ok">Exported assignment.student.json. Reference queries are removed and answers are stored as hashes.</p>';
+  } catch (e) { $('#check-out').innerHTML = `<p class="bad">Export failed: ${esc(e.message)}</p>`; }
+  setBusy(false);
+};
+
+$('#batch').addEventListener('change', async e => {
+  const files = [...e.target.files];
+  e.target.value = '';
+  if (!files.length || !ctx.A || busy) return;
+  setBusy(true);
+  book = [];
+  const out = $('#book');
+  try {
+    for (const [i, f] of files.entries()) {
+      out.innerHTML = `<p class="msg">Grading ${i + 1} of ${files.length}: ${esc(f.name)}</p>`;
+      const { answers, warn } = readSubmission(await f.text(), ctx.A.questions.map(q => q.id));
+      book.push({ file: f.name, warn, results: await gradeSubmission(ctx, answers) });
+    }
+    const qs = ctx.A.questions, max = sum(qs, q => q.points ?? 1);
+    out.innerHTML = `<div class="scroll"><table><thead><tr><th>File</th>${qs.map(q => `<th>${esc(q.id)}</th>`).join('')}<th>Total / ${fmtNum(max)}</th><th></th></tr></thead><tbody>
+      ${book.map((b, i) => `<tr><td>${esc(b.file)}</td>${b.results.map(r => `<td>${fmtNum(r.score)}</td>`).join('')}<td><b>${fmtNum(sum(b.results, r => r.score))}</b></td>
+      <td><button data-view="${i}">View</button></td></tr>`).join('')}</tbody></table></div>`;
+    $('#dl-book').hidden = false;
+  } catch (err) { out.innerHTML = `<p class="bad">Batch grading stopped: ${esc(err.message)}</p>`; }
+  setBusy(false);
+});
+$('#book').addEventListener('click', e => {
+  const i = e.target.dataset && e.target.dataset.view;
+  if (i !== undefined) renderResults(book[i].results, book[i].file, book[i].warn);
+});
+$('#dl-book').onclick = () => {
+  const qs = ctx.A.questions;
+  download('gradebook.csv', toCSV([['file', ...qs.map(q => q.id), 'total', 'max'],
+    ...book.map(b => [b.file, ...b.results.map(r => r.score), fmtNum(sum(b.results, r => r.score)), sum(qs, q => q.points ?? 1)])]));
+};
+
+// ---- Start ----
+(async () => {
+  const src = params.get('assignment');
+  try {
+    if (src) {
+      const r = await fetch(src);
+      if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
+      loadAssignment(await r.json(), false);
+    } else loadAssignment(structuredClone(DEFAULT_A), true);
+  } catch (e) {
+    $('#boot-error').hidden = false;
+    $('#boot-error').textContent = `Couldn't load the assignment "${src}": ${e.message}`;
+  }
+})();
+ctx.eng = new Engine(new URL(params.get('engine') || DEFAULT_ENGINE, location.href).href, engineStatus);
+}
+</script>
+</body>
+</html>
