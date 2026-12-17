@@ -1,4 +1,4 @@
-# Cypher lab autograder
+# 06026207 & 06016414 NoSQL Database Systems - Cypher Lab Autograder
 
 Check your Cypher answers for the Neo4j labs before you hand them in. The
 autograder runs entirely in your web browser: your file is never uploaded anywhere.
@@ -7,8 +7,8 @@ autograder runs entirely in your web browser: your file is never uploaded anywhe
 
 | Exercise | Link |
 |---|---|
-| Lab 2 · Exercise 3: Filtering queries using relationships | https://YOUR-GITHUB-USERNAME.github.io/cypher-lab/?assignment=labs/exercise3.json |
-| Lab 2 · Exercise 4: Filtering queries with WHERE | https://YOUR-GITHUB-USERNAME.github.io/cypher-lab/?assignment=labs/exercise4.json |
+| Lab 2 · Exercise 3: Filtering queries using relationships | https://noswolf.github.io/nosql/?assignment=labs/exercise3.json |
+| Lab 2 · Exercise 4: Filtering queries with WHERE | https://noswolf.github.io/nosql/?assignment=labs/exercise4.json |
 
 Use the full link. Without the `?assignment=…` part the page says "No assignment selected".
 
@@ -17,7 +17,7 @@ Later visits are faster.
 
 ## Step by step
 
-1. **Write your queries in Neo4j Desktop**, on the Movies database from class.
+1. **Write your queries in Neo4j Desktop or Aura DB**, on the Movies database from class.
 2. **Save each query to Saved Cypher, in question order.** Any names are fine.
    Keep them in one folder (for example `Lab2`: Exercise 3's 12 queries, then
    Exercise 4's 16), or in one folder per exercise.
