@@ -458,7 +458,10 @@
           "expectedHash": "18c54064e36cee1465a9c42084cc",
           "expectedSetHash": "18c54064e36cee1465a9c42084cc",
           "expectedRows": 1,
-          "expectedWidth": 1
+          "expectedWidth": 1,
+          "expectedRowHashes": [
+            "1fa3f688da5ede"
+          ]
         },
         {
           "name": "Changed data",
@@ -517,7 +520,12 @@
           "expectedHash": "1071a7efceba4c182873b5dd09b9",
           "expectedSetHash": "1071a7efceba4c182873b5dd09b9",
           "expectedRows": 3,
-          "expectedWidth": 1
+          "expectedWidth": 1,
+          "expectedRowHashes": [
+            "1357a8cc87191f",
+            "0f301624eb2780",
+            "1dc3d6b0ccf341"
+          ]
         },
         {
           "name": "Changed data",
@@ -576,7 +584,26 @@
           "expectedHash": "0e0d8a23a400f60f2c1207db04e9",
           "expectedSetHash": "0e0d8a23a400f60f2c1207db04e9",
           "expectedRows": 17,
-          "expectedWidth": 2
+          "expectedWidth": 2,
+          "expectedRowHashes": [
+            "054d53ae616d38",
+            "06cfd0dbff0a48",
+            "1da93b48e6d688",
+            "154fa3d4fbcd43",
+            "1b71ad9f79ab1f",
+            "1362dd658faf08",
+            "1053e4d82fbac1",
+            "1b2b6748f331df",
+            "0b02d61cec8d12",
+            "09e38ef9720592",
+            "01e6c8e408ef97",
+            "1bc05b46b8a9c6",
+            "1e066a01cc50b9",
+            "1e92c5e0616200",
+            "1bc8ef89a01b1a",
+            "191acd844ce11a",
+            "022a25d41dbe9a"
+          ]
         },
         {
           "name": "Changed data",
@@ -635,7 +662,13 @@
           "expectedHash": "15136a458c1b9310d48caea64f82",
           "expectedSetHash": "15136a458c1b9310d48caea64f82",
           "expectedRows": 4,
-          "expectedWidth": 2
+          "expectedWidth": 2,
+          "expectedRowHashes": [
+            "054d53ae616d38",
+            "020e475a49b4b0",
+            "0159ad06cbfdb3",
+            "08bfcd40650e12"
+          ]
         },
         {
           "name": "Changed data",
@@ -694,7 +727,22 @@
           "expectedHash": "1f4bb06a9249580fabfb029fdddc",
           "expectedSetHash": "1f4bb06a9249580fabfb029fdddc",
           "expectedRows": 13,
-          "expectedWidth": 1
+          "expectedWidth": 1,
+          "expectedRowHashes": [
+            "14710ae1aacfff",
+            "07002c60bad302",
+            "01c6898ec7bdb9",
+            "0d1945c38318c1",
+            "1b2037fdbe76b6",
+            "116b4eba45c051",
+            "1343aa73a44e6a",
+            "190595a323a7a9",
+            "04440691065147",
+            "1d1668edef1987",
+            "1d7f3d604329b5",
+            "0ce5f0cd7278a3",
+            "133621c852e366"
+          ]
         },
         {
           "name": "Changed data",
@@ -753,7 +801,17 @@
           "expectedHash": "1faaf8bf982aa60af68f947371e8",
           "expectedSetHash": "1faaf8bf982aa60af68f947371e8",
           "expectedRows": 8,
-          "expectedWidth": 3
+          "expectedWidth": 3,
+          "expectedRowHashes": [
+            "0ccf1be5bae9ef",
+            "0c9c727972e1ba",
+            "0523878326979b",
+            "1714cd3cff4c8f",
+            "12839ac618e1e4",
+            "1885648f384633",
+            "0a39d324801643",
+            "1466d568e5789f"
+          ]
         },
         {
           "name": "Changed data",
@@ -812,7 +870,11 @@
           "expectedHash": "0943db1a6734ab065404c183df24",
           "expectedSetHash": "0943db1a6734ab065404c183df24",
           "expectedRows": 2,
-          "expectedWidth": 3
+          "expectedWidth": 3,
+          "expectedRowHashes": [
+            "0d363c763555ad",
+            "0527d7cf4fb8c3"
+          ]
         },
         {
           "name": "Changed data",
@@ -871,7 +933,12 @@
           "expectedHash": "1beacd7a6aacd501d95530f8b4e9",
           "expectedSetHash": "1beacd7a6aacd501d95530f8b4e9",
           "expectedRows": 3,
-          "expectedWidth": 3
+          "expectedWidth": 3,
+          "expectedRowHashes": [
+            "0d363c763555ad",
+            "0527d7cf4fb8c3",
+            "08bd532cf394b8"
+          ]
         },
         {
           "name": "Changed data",
@@ -930,7 +997,13 @@
           "expectedHash": "0d9aa380e9efcb0f33e715f34cc4",
           "expectedSetHash": "0d9aa380e9efcb0f33e715f34cc4",
           "expectedRows": 4,
-          "expectedWidth": 2
+          "expectedWidth": 2,
+          "expectedRowHashes": [
+            "106d1b2ee32a36",
+            "041410b0e25eb0",
+            "1a3b52ab249c20",
+            "171143091c75b3"
+          ]
         },
         {
           "name": "Changed data",
@@ -989,7 +1062,16 @@
           "expectedHash": "13f005c0c35e0505472ce5d20df7",
           "expectedSetHash": "13f005c0c35e0505472ce5d20df7",
           "expectedRows": 7,
-          "expectedWidth": 3
+          "expectedWidth": 3,
+          "expectedRowHashes": [
+            "08e06d802c874b",
+            "11376153dd5ac7",
+            "0ccd2c32e639da",
+            "04846bf85317bb",
+            "1d10643f434948",
+            "16a04e31b1169e",
+            "1dc8beeb7768c2"
+          ]
         },
         {
           "name": "Changed data",
@@ -1048,7 +1130,29 @@
           "expectedHash": "0d25b69e369e891c0c1753dcbaf9",
           "expectedSetHash": "0d25b69e369e891c0c1753dcbaf9",
           "expectedRows": 20,
-          "expectedWidth": 2
+          "expectedWidth": 2,
+          "expectedRowHashes": [
+            "0b0045fea6a56a",
+            "09955a727b2ebc",
+            "0e5dff890f44ec",
+            "13b4b2ee0328d0",
+            "0468ae3847d93b",
+            "1a87f18cec9b08",
+            "1e79bffdecb7c5",
+            "056b8b9c36c419",
+            "1634f8433f10d5",
+            "1eace6418b2fbe",
+            "12856fa80e45c4",
+            "0b4ca991e4120d",
+            "1ccbdaae3afbb6",
+            "13cf922db26b1c",
+            "1a439a735559aa",
+            "1897fb1529c8dc",
+            "023a63cec3e1cd",
+            "1a3f0d5a01fdb2",
+            "108e938f3369f6",
+            "1cf69168174209"
+          ]
         },
         {
           "name": "Changed data",
@@ -1107,7 +1211,12 @@
           "expectedHash": "1a819d358a0b701fdc060d6a1604",
           "expectedSetHash": "1a819d358a0b701fdc060d6a1604",
           "expectedRows": 3,
-          "expectedWidth": 2
+          "expectedWidth": 2,
+          "expectedRowHashes": [
+            "030a51691c4f13",
+            "1511444c2db551",
+            "1a90c757fcebc1"
+          ]
         },
         {
           "name": "Changed data",
@@ -1166,7 +1275,16 @@
           "expectedHash": "18b7c9b7c23efe013cd903fe65e6",
           "expectedSetHash": "18b7c9b7c23efe013cd903fe65e6",
           "expectedRows": 7,
-          "expectedWidth": 2
+          "expectedWidth": 2,
+          "expectedRowHashes": [
+            "0b0045fea6a56a",
+            "0ae62fdbc151fb",
+            "1e987651753cc7",
+            "1a87f18cec9b08",
+            "1a439a735559aa",
+            "19602dc108cecd",
+            "108e938f3369f6"
+          ]
         },
         {
           "name": "Uses the IN operator",
@@ -1231,7 +1349,18 @@
           "expectedHash": "0365d1d947a20917ac20b794a592",
           "expectedSetHash": "0365d1d947a20917ac20b794a592",
           "expectedRows": 9,
-          "expectedWidth": 1
+          "expectedWidth": 1,
+          "expectedRowHashes": [
+            "0e6db69090ca8b",
+            "080abf606b53f0",
+            "0cd1b57c7bb1d2",
+            "1508e2270848c9",
+            "0df99fc4d33b82",
+            "17a9a5e16337fb",
+            "13b39013433bb2",
+            "10f96c98558be1",
+            "1dd0b7b84a168a"
+          ]
         },
         {
           "name": "Changed data",
@@ -1290,7 +1419,12 @@
           "expectedHash": "0e543765d1eac81640230e73b37e",
           "expectedSetHash": "0e543765d1eac81640230e73b37e",
           "expectedRows": 3,
-          "expectedWidth": 1
+          "expectedWidth": 1,
+          "expectedRowHashes": [
+            "1a479f19cba62f",
+            "12a2ec4fd9388d",
+            "17675530113b8a"
+          ]
         },
         {
           "name": "Changed data",
@@ -1349,7 +1483,11 @@
           "expectedHash": "008425550da5331ac148ccde039f",
           "expectedSetHash": "008425550da5331ac148ccde039f",
           "expectedRows": 2,
-          "expectedWidth": 1
+          "expectedWidth": 1,
+          "expectedRowHashes": [
+            "12a2ec4fd9388d",
+            "17675530113b8a"
+          ]
         },
         {
           "name": "Changed data",
