@@ -1,4 +1,4 @@
-# 06026207 & 06016414 NoSQL Database Systems - Cypher Lab Autograder
+# Cypher lab autograder
 
 Check your Cypher answers for the Neo4j labs before you hand them in. The
 autograder runs entirely in your web browser: your file is never uploaded anywhere.
@@ -7,8 +7,8 @@ autograder runs entirely in your web browser: your file is never uploaded anywhe
 
 | Exercise | Link |
 |---|---|
-| Lab 2 · Exercise 3: Filtering queries using relationships | https://noswolf.github.io/nosql/?assignment=labs/exercise3.json |
-| Lab 2 · Exercise 4: Filtering queries with WHERE | https://noswolf.github.io/nosql/?assignment=labs/exercise4.json |
+| Lab 2 · Exercise 3: Filtering queries using relationships | https://YOUR-GITHUB-USERNAME.github.io/cypher-lab/?assignment=labs/exercise3.json |
+| Lab 2 · Exercise 4: Filtering queries with WHERE | https://YOUR-GITHUB-USERNAME.github.io/cypher-lab/?assignment=labs/exercise4.json |
 
 Use the full link. Without the `?assignment=…` part the page says "No assignment selected".
 
@@ -17,7 +17,7 @@ Later visits are faster.
 
 ## Step by step
 
-1. **Write your queries in Neo4j Desktop or Neo4j Aura DB**, on the Movies database from class.
+1. **Write your queries in Neo4j Desktop**, on the Movies database from class.
 2. **Save each query to Saved Cypher, in question order.** Any names are fine.
    Keep them in one folder (for example `Lab2`: Exercise 3's 12 queries, then
    Exercise 4's 16), or in one folder per exercise.
@@ -45,7 +45,7 @@ Later visits are faster.
 | Mark | Meaning |
 |---|---|
 | ✓ | Passed. |
-| ✗ | Wrong output. The page shows which rows are missing or extra, or says the rows are right but in the wrong order. |
+| ✗ | Wrong output. The page lists the rows in your output that shouldn't be there (or shows your output), and says how many expected rows are missing or where the order goes wrong. The missing rows themselves aren't shown. |
 | ! | Your query has an error. The error message is shown. |
 | – | No answer for this question in your file. |
 | ? | A problem with the lab itself, not your answer. Tell your instructor. |
@@ -88,4 +88,4 @@ Every run starts from a fresh copy, so nothing you do there can break anything.
 | The wrong query was graded for a question | Check the order of your saved queries (or name them `Ex3-1`, `Ex3-2`, …) and export again. |
 | "… saved queries aren't named after a question" | You named some queries after questions, so names are used. Name those too, or remove the names. |
 | Every question says "No answer submitted" | Make sure you exported your **Saved Cypher** as CSV, not the results of a query. |
-| A test looks wrong to you | Ask your instructor. |
+| A test looks wrong to you | Refresh the page (Ctrl+F5, or Cmd+Shift+R on a Mac) in case it's an old copy, then ask your instructor. |

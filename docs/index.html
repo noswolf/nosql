@@ -126,6 +126,8 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;p
 </main>
 
 
+<p class="tag wrap" style="padding-block:0 28px">Cypher autograder · build 2026-12-17 18:27 (UTC+7)</p>
+
 
 <script>
 {
@@ -384,16 +386,40 @@ function compareHash(exp, got, o) {
   const orders = exp.width === got.width ? candidateOrders(got, o, exp.cols) : [[...Array(got.width).keys()]];
   const views = orders.map(p => permute(got, p));
   if (views.some(v => digest(v, o.ordered, o.matchColumns) === exp.hash)) return { pass: true };
-  const g = views[0];
+  const g = views[0], fail = (msg, extra) => ({ pass: false, hashed: true, msg, yours: got, ...extra });
   if (o.matchColumns && exp.cols && exp.cols.join('\u0000') !== g.cols.join('\u0000'))
-    return { pass: false, msg: `Name your columns ${exp.cols.join(', ')}. Yours are ${g.cols.join(', ') || 'missing'}.` };
+    return fail(`Name your columns ${exp.cols.join(', ')}. Yours are ${g.cols.join(', ') || 'missing'}.`);
   if (exp.width && g.width && exp.width !== g.width)
-    return { pass: false, msg: `Expected ${plural(exp.width, 'column')}, but your query returns ${g.width}.` };
+    return fail(`Expected ${plural(exp.width, 'column')}, but your query returns ${g.width}.`);
+  if (exp.rowHashes) return { yours: got, ...rowDiagnosis(exp, views) };
   if (o.ordered && exp.setHash && views.some(v => digest(v, false, o.matchColumns) === exp.setHash))
-    return { pass: false, msg: 'Right rows, wrong order. Check your ORDER BY.' };
+    return fail('Right rows, wrong order. Check your ORDER BY.');
   if (exp.nrows != null && exp.nrows !== g.keys.length)
-    return { pass: false, msg: `Expected ${plural(exp.nrows, 'row')}, got ${g.keys.length}.` };
-  return { pass: false, msg: 'Your rows don\u2019t match the expected answer.' };
+    return fail(`Expected ${plural(exp.nrows, 'row')}, got ${g.keys.length}.`);
+  return fail('Your rows don\u2019t match the expected answer.');
+}
+
+// Student copies keep one fingerprint per expected row (visible tests only). That is enough to
+// point out the student's own wrong rows and count the missing ones without revealing the answer.
+const rowHash = key => cyrb(key, 7);
+function rowDiagnosis(exp, views) {
+  let best;
+  for (const v of views) {                       // the column order that matches most rows
+    const hs = v.keys.map(rowHash), extraIdx = diffIdx(hs, exp.rowHashes);
+    if (!best || extraIdx.length < best.extraIdx.length) best = { v, hs, extraIdx };
+  }
+  const { v, hs, extraIdx } = best;
+  const missing = exp.rowHashes.length - (hs.length - extraIdx.length);
+  if (!missing && !extraIdx.length) {
+    const i = exp.rowHashes.findIndex((h, j) => h !== hs[j]);
+    return { pass: false, hashed: true, msg: `Right rows, wrong order: the first difference is at row ${i + 1}. Check your ORDER BY.` };
+  }
+  const parts = [exp.rowHashes.length === hs.length ? 'Right number of rows, but some values differ.'
+    : `Expected ${plural(exp.rowHashes.length, 'row')}, got ${hs.length}.`];
+  if (missing) parts.push(`${plural(missing, 'expected row')} missing.`);
+  if (extraIdx.length) parts.push(`${plural(extraIdx.length, 'row')} that shouldn't be there.`);
+  return { pass: false, hashed: true, msg: parts.join(' '), extra: extraIdx.map(i => v.rows[i]), extraCols: v.cols,
+    yoursTitle: extraIdx.length ? '' : 'Your output (every row here is expected; some are missing)' };
 }
 
 // A question's own tests, then the assignment's commonTests (unless the question opts out).
@@ -478,7 +504,8 @@ async function expectedFor(ctx, q, t, ti) {
   const o = optsOf(q, t, ctx.A);
   let exp;
   if (t.expectedHash) {
-    exp = { hash: t.expectedHash, setHash: t.expectedSetHash, nrows: t.expectedRows, width: t.expectedWidth, cols: t.expectedColumns };
+    exp = { hash: t.expectedHash, setHash: t.expectedSetHash, nrows: t.expectedRows, width: t.expectedWidth, cols: t.expectedColumns,
+      rowHashes: Array.isArray(t.expectedRowHashes) ? t.expectedRowHashes : null };
   } else if (Array.isArray(t.expected)) {
     exp = tableOf({ columns: t.expectedColumns || null, rows: t.expected }, o.sortLists);
   } else {
@@ -554,6 +581,7 @@ async function bake(ctx) {
         expectedRows: exp.keys.length,
         expectedWidth: exp.width,
       });
+      if (!t.hidden) t.expectedRowHashes = exp.keys.map(rowHash);
       if (o.matchColumns) t.expectedColumns = exp.cols;
       delete t.expected;
     }
@@ -791,6 +819,10 @@ function mini(title, cols, rows, max = 8) {
 }
 
 function details(x) {
+  if (x.hashed) {
+    if (x.extra && x.extra.length) return `<div class="diff">${mini('In your output but not expected', x.extraCols, x.extra)}</div>`;
+    return x.yours ? `<div class="diff">${mini(x.yoursTitle || 'Your output', x.yours.cols, x.yours.rows)}</div>` : '';
+  }
   if (!x.exp || !x.got) return '';
   const parts = [];
   if (x.wrongOrder || x.both) parts.push(mini('Expected', x.exp.cols, x.exp.rows), mini('Yours', x.got.cols, x.got.rows));
@@ -912,7 +944,7 @@ async function loadFromFile(f, report) {
   const src = params.get('assignment');
   try {
     if (src) {
-      const r = await fetch(src);
+      const r = await fetch(src, { cache: 'no-cache' });
       if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
       loadAssignment(await r.json(), false);
     } else if (DEFAULT_A) loadAssignment(structuredClone(DEFAULT_A), true);
