@@ -1,119 +1,91 @@
-# Cypher autograder (runs in the browser)
+# Cypher lab autograder
 
-Students drop a CSV of Cypher answers onto a web page and get per-question test
-results instantly. There is no server and no Neo4j install. The graph database
-runs inside the browser tab, the way Pyodide runs Python.
+Check your Cypher answers for the Neo4j labs before you hand them in. The
+autograder runs entirely in your web browser: your file is never uploaded anywhere.
 
-The engine is **Relate** (`@relate/relate-wasm` 1.6.0, Apache-2.0), Neo4j's
-embedded graph database compiled to WebAssembly. It speaks Cypher 25. The page
-loads it from jsDelivr, about 9.5 MB once, after which the browser caches it.
+## Open your exercise
 
-## Files
-
-| File | What it is |
+| Exercise | Link |
 |---|---|
-| `index.html` | The whole grader. The example lab is embedded, so it works on its own. |
-| `lab-films.json` | The example assignment (same as embedded). Copy it to write your own. |
-| `sample_submission.csv` | An example student submission (scores 5.67/10 on purpose). |
+| Lab 2 · Exercise 3: Filtering queries using relationships | https://noswolf.github.io/nosql/?assignment=labs/exercise3.json |
+| Lab 2 · Exercise 4: Filtering queries with WHERE | https://noswolf.github.io/nosql/?assignment=labs/exercise4.json |
 
-## Run it
+Use the full link. Without the `?assignment=…` part the page says "No assignment selected".
 
-Double-clicking `index.html` works. The engine then runs on the page itself,
-because browsers won't start background workers for `file://` pages. Serving
-the folder over HTTP is better: the engine runs in a worker, so a runaway query
-can be force-stopped and the page never freezes.
+The first visit downloads the graph engine (about 10 MB), so give it a moment.
+Later visits are faster.
 
-```sh
-python -m http.server 8000      # Windows: py -m http.server 8000
-# or: npx serve .
-# then open http://localhost:8000/
-```
+## Step by step
 
-You don't need the Relate CLI (the `install.ps1` / `install.sh` installer) for
-this page. The page uses Relate's WebAssembly build, which it downloads from
-jsDelivr.
+1. **Write your queries in Neo4j Desktop or Neo4j Aura DB**, on the Movies database from class.
+2. **Save each query to Saved Cypher, in question order.** Any names are fine.
+   Keep them in one folder (for example `Lab2`: Exercise 3's 12 queries, then
+   Exercise 4's 16), or in one folder per exercise.
+3. **Export your Saved Cypher as a CSV file** from the Saved Cypher panel.
+4. **Open the exercise's link** and drop the CSV onto the *Submit* box (or click the box to choose the file).
+5. **Read your results.** Fix what failed in Neo4j Desktop, export again, and check again.
+   You can check as often as you like.
 
-To host it for a class, put the folder on GitHub Pages, Netlify, your LMS's
-static files, or any web server.
+### How your queries are matched to questions
 
-* **Your own assignment:** `index.html?assignment=lab4.json` (a JSON file next to the page),
-  or use *Instructor tools → Load assignment*.
-* **Fully offline lab machines:** `npm pack @relate/relate-wasm@1.6.0`, unpack the
-  `package/` folder as `relate/` beside `index.html`, then open
-  `index.html?engine=relate/relate.js`. Your server must send `.wasm` files as
-  `application/wasm`.
+* **By order (default):** queries are graded in the order you see them in your
+  Saved Cypher list (Neo4j Desktop exports them in that order). The first is
+  question 1, the second is question 2, and so on. One file holding both exercises works on both links:
+  Exercise 4 uses the queries after Exercise 3's 12.
+* **Skipped a question?** Save a placeholder query in its place (for example
+  `RETURN 0`), otherwise every later answer moves up one question.
+* **By name (optional):** if you name your saved queries after the questions,
+  like `Ex3-1` or `3.1 Top Gun writers`, the names are used and the order doesn't matter.
+  Saved queries without such a name are then skipped and listed on the page.
+* Above your results the page says which way it matched, and each question shows
+  the query that was graded for it, so you can check.
 
-## Submission CSV
+## Reading your results
 
-```csv
-question_id,cypher
-q1,"MATCH (f:Film) WHERE f.released > 2000
-RETURN f.title AS title, f.released AS year ORDER BY year DESC"
-q2,"MATCH (p:Person)-[:ACTED_IN]->(f) RETURN p.name, count(f)"
-```
+| Mark | Meaning |
+|---|---|
+| ✓ | Passed. |
+| ✗ | Wrong output. The page shows which rows are missing or extra, or says the rows are right but in the wrong order. |
+| ! | Your query has an error. The error message is shown. |
+| – | No answer for this question in your file. |
+| ? | A problem with the lab itself, not your answer. Tell your instructor. |
 
-* The page accepts headers `question_id`/`id`/`question` and `cypher`/`query`/`answer`,
-  separated by commas, semicolons (Excel in some locales) or tabs.
-* Quote any query containing commas, quotes (`""`) or line breaks. Excel does this automatically.
-* The ids `1` and `Q1` both match `q1`. Unknown ids, duplicates and blank answers produce warnings.
-* The *Download answer template* button gives students a ready-made file.
+Each question runs several tests:
 
-## Assignment JSON
+* **Movies graph:** your output must match the expected output. Row order only
+  matters when the question asks for an order. Column order never matters, and
+  column names only matter when the question names them (Exercise 3 Q7: `actor`, `roles`).
+* **Changed data (hidden):** your query runs again on a slightly changed copy of
+  the graph. A hard-coded answer fails here. Hidden tests show pass or fail only.
+* **Exercise 4 rules** (each worth half a test):
+  * Rule 1: every condition goes in a `WHERE` clause. No property values inside the
+    `MATCH` pattern, so `MATCH (m:Movie {title: 'The Matrix'})` is not allowed.
+  * Rule 2: every returned column has an alias, e.g. `RETURN m.title AS title`.
+  * Q13 must also use the `IN` operator.
 
-```jsonc
-{
-  "title": "Lab 3", "description": "...",
-  "timeLimitMs": 5000,               // per student query
-  "seed": "CREATE ...",              // string or array of lines; run before every test
-  "questions": [{
-    "id": "q1", "points": 2, "prompt": "Markdown-ish text, `code` allowed",
-    "reference": "MATCH ... RETURN ...",   // the model answer
-    "ordered": false,                // true = row order must match (use with ORDER BY)
-    "columns": "ignore",             // "match" = column names/aliases must match too
-    "sortLists": false,              // true = compare lists like collect() ignoring order
-    "write": false,                  // true = query may modify the graph (CREATE/MERGE/SET/DELETE)
-    "check": "MATCH ... RETURN ...", // for write questions: read the graph afterwards and compare that
-    "tests": [
-      { "name": "Assignment graph" },
-      { "name": "Edge case", "hidden": true, "seedAppend": "CREATE ..." },
-      { "name": "Other input", "params": { "name": "Dara Novak" } },
-      { "name": "Fresh data", "seed": "CREATE ..." },        // replaces the seed
-      { "name": "Literal answer", "expected": [["Ana", 3]] }  // instead of running reference
-    ]
-  }]
-}
-```
+Your score is at the top of the results. *Download results (.csv)* saves a copy.
 
-How a test runs: the page empties the graph and runs `seed` (plus `seedAppend`).
-It then runs the student query (read questions are forced read-only) and the
-`check` query if there is one. The output is compared with the reference run on
-the same graph. Points are split evenly across a question's tests.
+## Explore the graph
 
-Comparison rules:
-* Columns are compared by position, so aliases don't matter unless `"columns": "match"`.
-* Nodes compare by labels and properties, relationships by type and properties. Internal ids are ignored.
-* Floats are compared to 12 significant digits.
-* Failed visible tests show missing and extra rows, or expected vs actual order.
-  Hidden tests show only pass/fail, plus any error message.
+The *Explore the graph* box at the bottom runs any query on the lab's graph.
+Every run starts from a fresh copy, so nothing you do there can break anything.
 
-## Instructor tools (bottom of the page)
+## Good to know
 
-* **Check assignment** runs every reference query and reports row counts and errors.
-* **Grade many submissions** takes a folder of CSVs and builds a gradebook table,
-  with *View* per student and a gradebook CSV download.
-* **Export student copy** writes `assignment.student.json`. Reference queries
-  and literal answers are removed and replaced by hashes of the expected
-  output. Give students that file so the page source doesn't contain the answers.
+* **This page gives feedback only. It does not hand in your work.** Submit your
+  CSV the way your instructor tells you.
+* The page runs Cypher with Relate, Neo4j's graph database built to run inside a
+  browser. Almost all Cypher behaves the same as in Neo4j Desktop. If a query works
+  in Neo4j Desktop but shows an error here, tell your instructor and include the message.
+* Use a recent Chrome, Edge, Firefox or Safari.
 
-## Limits to know
+## Troubleshooting
 
-* **Client-side grading can be bypassed.** A student can edit the page or brute-force a
-  small answer even when it's hashed. Use the page for instant feedback. For marks that
-  count, collect the CSVs and run *Grade many submissions* yourself.
-* **Relate is not the Neo4j server.** It covers Cypher 25 (openCypher/GQL), but has no APOC,
-  no GDS, no `CYPHER 5` prefix, no users/roles or multiple databases, and the browser build
-  has no `LOAD CSV`. Run your reference queries through *Check assignment* first. If a course
-  depends on APOC or Neo4j-specific behaviour, grade those labs against a real Neo4j
-  (Docker + the Python driver) instead.
-* Relate is new (launched November 2026). Pin the version, and re-check the
-  lab before each term if you upgrade.
+| You see | What to do |
+|---|---|
+| "No assignment selected" | Open the full link from the table above. |
+| "Engine failed to load" | Check your internet connection. An ad blocker or a school network may block `cdn.jsdelivr.net`; try another browser or network. |
+| The wrong query was graded for a question | Check the order of your saved queries (or name them `Ex3-1`, `Ex3-2`, …) and export again. |
+| "… saved queries aren't named after a question" | You named some queries after questions, so names are used. Name those too, or remove the names. |
+| Every question says "No answer submitted" | Make sure you exported your **Saved Cypher** as CSV, not the results of a query. |
+| A test looks wrong to you | Ask your instructor. |

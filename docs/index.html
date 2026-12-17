@@ -25,6 +25,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:600;color:var(--mute)}
 .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 [hidden]{display:none!important}
+.ok{color:var(--green);font-weight:600}.bad{color:var(--red);font-weight:600}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -64,7 +65,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;p
 <main class="wrap line">
   <section class="stop" style="--c:var(--blue)" id="questions">
     <h2>Questions</h2>
-    <p class="msg">Each query runs on a fresh copy of the assignment graph. Hidden tests run it again on changed data, so avoid hard-coding answers.</p>
+    <p class="msg">Save your queries in Neo4j Desktop in question order, with any names you like. (If you name them after the questions, like <code class="eg-id">Ex3-1</code>, the order doesn’t matter.) Each query runs on a fresh copy of the assignment graph, and hidden tests run it again on changed data, so avoid hard-coding answers.</p>
     <ol class="qs" id="qs"></ol>
     <div class="row"><button id="template">Download answer template (.csv)</button></div>
   </section>
@@ -81,7 +82,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;p
     <label class="drop" id="drop">
       <input type="file" id="file" accept=".csv,text/csv" class="vh">
       <b>Drop your answers CSV here</b>
-      <span class="msg">or click to choose a file. Two columns, <code>question_id</code> and <code>cypher</code>. Quote any query that has commas or line breaks.</span>
+      <span class="msg">or click to choose a file: the CSV that Neo4j Desktop exports from your saved queries. Queries are graded in the order they appear in the file, unless they’re named after the questions (like <code class="eg-id">Ex3-1</code>).</span>
     </label>
     <div class="row">
       <button id="example" hidden>Try the example submission</button>
@@ -124,178 +125,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;p
   </section>
 </main>
 
-<style>
-.inst{border-top:8px solid var(--ink);padding-block:14px 60px}
-.inst summary{font-weight:800;font-size:22px;cursor:pointer;min-height:44px;display:flex;align-items:center}
-.inst h3{font-size:18px;margin-top:22px}
-.inst ul{padding-left:20px}
-.ok{color:var(--green);font-weight:600}.bad{color:var(--red);font-weight:600}
-</style>
-<details class="inst wrap" id="inst">
-  <summary>Instructor tools</summary>
-  <p class="msg">Load an assignment file, check that its reference queries run, grade a folder of submissions at once, or export a copy of the assignment with the answers hidden.</p>
-  <h3>Assignment</h3>
-  <div class="row">
-    <label class="btn">Load assignment (.json)<input type="file" id="load-a" accept=".json,application/json" class="vh"></label>
-    <button id="check-a">Check assignment</button>
-    <button id="bake">Export student copy (answers hidden)</button>
-  </div>
-  <div id="check-out"></div>
-  <h3>Grade many submissions</h3>
-  <div class="row">
-    <label class="btn">Choose CSV files<input type="file" id="batch" accept=".csv,text/csv" multiple class="vh"></label>
-    <button id="dl-book" hidden>Download gradebook (.csv)</button>
-  </div>
-  <div id="book"></div>
-</details>
 
-<script type="application/json" id="assignment">
-{
-  "title": "Lab 3: Querying a film graph",
-  "description": "Write one Cypher query per question. Put your answers in a CSV with the columns question_id and cypher, then drop it below to see your results.",
-  "timeLimitMs": 5000,
-  "seed": [
-    "CREATE (ana:Person {name: 'Ana Silva', born: 1980}),",
-    "       (ben:Person {name: 'Ben Okafor', born: 1975}),",
-    "       (chen:Person {name: 'Chen Wei', born: 1990}),",
-    "       (dara:Person {name: 'Dara Novak', born: 1985}),",
-    "       (eli:Person {name: 'Eli Haddad', born: 1970}),",
-    "       (f1:Film {title: 'Night Train', released: 1998, genre: 'Thriller'}),",
-    "       (f2:Film {title: 'Paper Moons', released: 2004, genre: 'Drama'}),",
-    "       (f3:Film {title: 'Salt Road', released: 2011, genre: 'Drama'}),",
-    "       (f4:Film {title: 'Glass Harbor', released: 2019, genre: 'Thriller'}),",
-    "       (f5:Film {title: 'Low Tide', released: 2023, genre: 'Comedy'}),",
-    "       (ana)-[:ACTED_IN {role: 'Mara'}]->(f1),",
-    "       (ana)-[:ACTED_IN {role: 'June'}]->(f2),",
-    "       (ana)-[:ACTED_IN {role: 'Iris'}]->(f4),",
-    "       (chen)-[:ACTED_IN {role: 'Leo'}]->(f2),",
-    "       (chen)-[:ACTED_IN {role: 'Sam'}]->(f3),",
-    "       (dara)-[:ACTED_IN {role: 'Ruth'}]->(f3),",
-    "       (dara)-[:ACTED_IN {role: 'Nell'}]->(f4),",
-    "       (dara)-[:ACTED_IN {role: 'Vera'}]->(f5),",
-    "       (ben)-[:DIRECTED]->(f1),",
-    "       (ben)-[:DIRECTED]->(f4),",
-    "       (eli)-[:DIRECTED]->(f2),",
-    "       (eli)-[:DIRECTED]->(f3),",
-    "       (eli)-[:DIRECTED]->(f5),",
-    "       (ana)-[:FOLLOWS]->(chen),",
-    "       (chen)-[:FOLLOWS]->(dara),",
-    "       (dara)-[:FOLLOWS]->(eli),",
-    "       (ben)-[:FOLLOWS]->(ana)"
-  ],
-  "questions": [
-    {
-      "id": "q1",
-      "points": 2,
-      "prompt": "Return the title and release year of every film released after 2000, newest first.",
-      "reference": "MATCH (f:Film) WHERE f.released > 2000 RETURN f.title AS title, f.released AS year ORDER BY year DESC",
-      "ordered": true,
-      "tests": [
-        {
-          "name": "Assignment graph"
-        },
-        {
-          "name": "Films added before and after 2000",
-          "hidden": true,
-          "seedAppend": "CREATE (:Film {title: 'Early Frost', released: 1999}), (:Film {title: 'New Dawn', released: 2025})"
-        }
-      ]
-    },
-    {
-      "id": "q2",
-      "points": 2,
-      "prompt": "For each person who has acted in at least one film, return their name and how many films they acted in.",
-      "reference": "MATCH (p:Person)-[:ACTED_IN]->(f:Film) RETURN p.name AS name, count(f) AS films",
-      "tests": [
-        {
-          "name": "Assignment graph"
-        },
-        {
-          "name": "A director who also acts",
-          "hidden": true,
-          "seedAppend": "MATCH (e:Person {name: 'Eli Haddad'}), (f:Film {title: 'Low Tide'}) CREATE (e)-[:ACTED_IN {role: 'Cameo'}]->(f)"
-        }
-      ]
-    },
-    {
-      "id": "q3",
-      "points": 2,
-      "prompt": "Return the names of everyone who has acted in a film with the person named in the parameter `$name`. List each name once, and leave out the person themselves.",
-      "reference": "MATCH (:Person {name: $name})-[:ACTED_IN]->(:Film)<-[:ACTED_IN]-(co:Person) RETURN DISTINCT co.name AS name",
-      "tests": [
-        {
-          "name": "$name = 'Ana Silva'",
-          "params": {
-            "name": "Ana Silva"
-          }
-        },
-        {
-          "name": "$name = 'Dara Novak'",
-          "params": {
-            "name": "Dara Novak"
-          }
-        },
-        {
-          "name": "Someone with no co-stars",
-          "hidden": true,
-          "params": {
-            "name": "Ben Okafor"
-          }
-        }
-      ]
-    },
-    {
-      "id": "q4",
-      "points": 2,
-      "prompt": "Starting from Ben Okafor, find everyone he can reach by following 1 to 3 `FOLLOWS` relationships. Return each person's name and the fewest hops needed, closest first, with ties sorted by name.",
-      "reference": "MATCH p = (:Person {name: 'Ben Okafor'})-[:FOLLOWS*1..3]->(x:Person) RETURN x.name AS name, min(length(p)) AS hops ORDER BY hops, name",
-      "ordered": true,
-      "tests": [
-        {
-          "name": "Assignment graph"
-        },
-        {
-          "name": "A shortcut creates a tie",
-          "hidden": true,
-          "seedAppend": "MATCH (b:Person {name: 'Ben Okafor'}), (d:Person {name: 'Dara Novak'}) CREATE (b)-[:FOLLOWS]->(d)"
-        }
-      ]
-    },
-    {
-      "id": "q5",
-      "points": 2,
-      "write": true,
-      "prompt": "Ben Okafor reviewed Low Tide and rated it 4. Record this as a `REVIEWED` relationship with a `rating` property, without creating any new nodes.",
-      "reference": "MATCH (p:Person {name: 'Ben Okafor'}), (f:Film {title: 'Low Tide'}) CREATE (p)-[:REVIEWED {rating: 4}]->(f)",
-      "tests": [
-        {
-          "name": "The review is in the graph",
-          "check": "MATCH (p:Person)-[r:REVIEWED]->(f:Film) RETURN p.name AS reviewer, f.title AS film, r.rating AS rating"
-        },
-        {
-          "name": "No new nodes were created",
-          "check": "MATCH (n) RETURN count(n) AS nodes"
-        }
-      ]
-    }
-  ]
-}
-</script>
-<script type="text/csv" id="example-csv">
-question_id,cypher
-q1,"MATCH (f:Film)
-WHERE f.released > 2000
-RETURN f.title AS title, f.released AS year
-ORDER BY year"
-q2,"MATCH (p:Person)-[:ACTED_IN]->(f:Film)
-RETURN p.name AS actor, count(*) AS films"
-q3,"MATCH (:Person {name: 'Ana Silva'})-[:ACTED_IN]->(:Film)<-[:ACTED_IN]-(co:Person)
-RETURN DISTINCT co.name"
-q4,"MATCH p = (:Person {name: 'Ben Okafor'})-[:FOLLOWS*1..3]->(x:Person)
-RETURN x.name AS name, min(length(p)) AS hops
-ORDER BY hops, name"
-q5,"MERGE (:Person {name: 'Ben Okafor'})-[:REVIEWED {rating: 4}]->(:Film {title: 'Low Tide'})"
-</script>
 
 <script>
 {
@@ -331,33 +161,102 @@ function parseCSV(text) {
   return rows.filter(r => r.some(c => c.trim() !== ''));
 }
 
-function readSubmission(text, ids) {
-  const rows = parseCSV(text), warn = [], answers = {};
-  if (!rows.length) return { answers, warn: ['The file is empty.'] };
-  const byLower = new Map(ids.map(id => [id.toLowerCase(), id]));
-  const matchId = raw => {
-    const s = String(raw ?? '').trim().toLowerCase();
-    return byLower.get(s) || (/^\d+$/.test(s) ? byLower.get('q' + s) : undefined);
+const idTokens = s => (String(s ?? '').toLowerCase().match(/[a-z]+|\d+/g) || [])
+  .map(t => (/^\d/.test(t) ? String(Number(t)) : ({ exercise: 'ex', question: 'q' }[t] || t)));
+const isNum = t => /^\d/.test(t);
+const startsWith = (toks, pre) => pre.length > 0 && pre.length <= toks.length && pre.every((x, i) => toks[i] === x);
+// A name identifies a question when it starts with the question's id ("Ex3-1", "ex3_1", "EX3-01",
+// "Exercise 3.1", "Ex3-1 Top Gun writers") or with its numbers ("3.1", "3-1 Top Gun").
+function nameMatcher(ids) {
+  const list = ids.map(id => { const toks = idTokens(id); return { id, toks, nums: toks.filter(isNum) }; });
+  return raw => {
+    const toks = idTokens(raw);
+    let best;
+    for (const c of list) {
+      const ok = startsWith(toks, c.toks) || (isNum(toks[0] || '') && startsWith(toks, c.nums));
+      if (ok && (!best || c.toks.length > best.toks.length)) best = c;
+    }
+    return best && best.id;
   };
+}
+
+// Reads Neo4j Desktop's saved-query export (name, description, query, id, parentId, isFolder, isProtected)
+// or a plain two-column CSV. If any saved query is named after a question, queries are matched by name;
+// otherwise they are matched by their order in the file.
+function readSubmission(text, ids, A = {}) {
+  const rows = parseCSV(text), warn = [], answers = {};
+  if (!rows.length) return { answers, warn: ['The file is empty.'], how: '' };
   const norm = s => s.trim().toLowerCase().replace(/[\s-]+/g, '_');
-  const head = rows[0].map(norm);
-  let qi = head.findIndex(h => ['question_id', 'question', 'qid', 'id', 'q', 'question_no'].includes(h));
-  let ci = head.findIndex(h => ['cypher', 'query', 'answer', 'code', 'solution'].includes(h));
+  const head = rows[0].map(norm), col = h => head.indexOf(h);
+  const first = names => { for (const n of names) if (col(n) >= 0) return col(n); return -1; };
+  const desktop = col('isfolder') >= 0 || col('parentid') >= 0;
+  let ni = desktop ? col('name') : first(['question_id', 'question', 'qid', 'q', 'question_no', 'name', 'title', 'id']);
+  let qi = first(['cypher', 'query', 'answer', 'code', 'solution']);
   let body = rows.slice(1);
-  if (qi < 0 || ci < 0) {
-    qi = 0; ci = 1;
-    if (matchId(rows[0][0])) body = rows;
-    else warn.push('Header not recognised, so the first two columns were read as question_id and cypher.');
+  if (ni < 0 || qi < 0) {
+    ni = 0; qi = 1;
+    if (/\b(MATCH|RETURN|CREATE|MERGE|WITH|UNWIND|CALL|OPTIONAL)\b/i.test(rows[0][1] || '')) body = rows;
+    else warn.push('Header not recognised, so the first two columns were read as the name and the query.');
   }
+  const fi = col('isfolder'), pi = col('parentid'), ii = col('id');
+  const folders = new Map(), queries = [];
   for (const r of body) {
-    const raw = (r[qi] ?? '').trim(), code = (r[ci] ?? '').trim();
-    const id = matchId(raw);
-    if (!id) { if (raw || code) warn.push(`Row for "${raw || '(blank id)'}" doesn't match any question and was skipped.`); continue; }
-    if (id in answers) warn.push(`${id} appears more than once; the last answer was used.`);
-    answers[id] = code;
+    const cell = i => (i >= 0 ? (r[i] ?? '').trim() : '');
+    if (fi >= 0 && /^true$/i.test(cell(fi))) { folders.set(cell(ii), cell(ni)); continue; }
+    if (!cell(ni) && !cell(qi)) continue;
+    queries.push({ name: cell(ni), code: cell(qi), folder: desktop ? cell(pi) : '' });
   }
-  for (const id of Object.keys(answers)) if (!answers[id]) delete answers[id];
-  return { answers, warn };
+
+  // A folder named after this exercise ("Ex4", "Exercise 4", "4") holds its queries.
+  let list = queries, where = '';
+  const groups = [...new Set(queries.map(q => q.folder))];
+  if (A.exercise && groups.length > 1) {
+    const ex = idTokens(A.exercise), exNums = ex.filter(isNum);
+    const g = groups.find(f => { const t = idTokens(folders.get(f)); return startsWith(t, ex) || (isNum(t[0] || '') && startsWith(t, exNums)); });
+    if (g !== undefined) { list = queries.filter(q => q.folder === g); where = ` in folder \u201c${folders.get(g)}\u201d`; }
+  }
+  const quer = k => (k === 1 ? 'query' : 'queries');
+
+  // By name, when any saved query is named after a question.
+  const nameOf = nameMatcher(ids), skipped = [];
+  const named = list.map(q => ({ q, id: nameOf(q.name) }));
+  if (named.some(x => x.id)) {
+    for (const { q, id } of named) {
+      if (!id) { skipped.push(q.name || '(no name)'); continue; }
+      if (answers[id]) warn.push(`${id} appears more than once; the last one was used.`);
+      if (q.code || !(id in answers)) answers[id] = q.code;
+    }
+    if (skipped.length) {
+      const k = skipped.length, shown = skipped.slice(0, 6).join(', ') + (k > 6 ? ', \u2026' : '.');
+      warn.push(`${k} saved ${quer(k)} ${k === 1 ? 'isn\u2019t' : 'aren\u2019t'} named after a question in this exercise and ${k === 1 ? 'was' : 'were'} skipped: ${shown}`);
+    }
+    for (const id of Object.keys(answers)) if (!answers[id]) delete answers[id];
+    const found = Object.keys(answers).length;
+    return { answers, warn, how: `Matched by name${where}: ${found} of ${ids.length} questions found.` };
+  }
+
+  // By order. In a whole-lab file, this exercise's queries come after queriesBefore others
+  // and before queriesAfter others.
+  const n = ids.length, L = list.length;
+  const before = Number(A.queriesBefore) || 0, after = Number(A.queriesAfter) || 0, total = before + n + after;
+  let start = 0;
+  if (!where && L !== n && L > 0) {
+    if (L === total) start = before;
+    else if (before && !after) start = Math.max(0, L - n);   // last exercise of the lab: take the last n
+    else start = Math.min(before, Math.max(0, L - n));
+  }
+  const picked = list.slice(start, start + n);
+  picked.forEach((q, i) => { if (q.code) answers[ids[i]] = q.code; });
+  const expected = !where && L === total && total > n;
+  if (L !== n && !expected) {
+    warn.push(`Your file has ${L} saved ${quer(L)}${where}, but this exercise has ${n} questions${!where && total > n ? ` (the whole lab has ${total})` : ''}. ` +
+      'If you skipped a question, save a placeholder query (for example RETURN 0) in its place so the later answers stay in line.');
+  }
+  if (picked.length < n && picked.length) warn.push(`No query was left for ${ids.slice(picked.length).join(', ')}.`);
+  const span = picked.length === 1 ? `query ${start + 1}` : `queries ${start + 1}\u2013${start + picked.length}`;
+  const how = L ? `Matched by order${where}: ${span} of the ${L} in your file, one per question in turn.`
+    : 'Your file has no saved queries.';
+  return { answers, warn, how };
 }
 
 const isPath = a => Array.isArray(a) && a.length >= 3 && a.length % 2 === 1 &&
@@ -387,8 +286,9 @@ function tableOf(res, sortLists) {
   const first = res.rows[0];
   const cols = res.columns || (first && !Array.isArray(first) ? Object.keys(first) : []);
   const rows = res.rows.map(r => Array.isArray(r) ? r : cols.map(c => r[c]));
-  const keys = rows.map(r => JSON.stringify(r.map(c => canon(c, sortLists))));
-  return { cols, rows, keys, width: cols.length || (rows[0] ? rows[0].length : 0) };
+  const cells = rows.map(r => r.map(c => JSON.stringify(canon(c, sortLists))));
+  const keys = cells.map(r => '[' + r.join(',') + ']');
+  return { cols, rows, cells, keys, width: cols.length || (rows[0] ? rows[0].length : 0) };
 }
 
 function diffIdx(a, b) {
@@ -400,8 +300,51 @@ function diffIdx(a, b) {
 }
 
 const colList = cols => cols.length ? ` (${cols.join(', ')})` : '';
+const isIdentity = p => p.every((x, i) => x === i);
 
-function compare(exp, got, o) {
+// Reorder a result's columns (to line them up with the expected answer).
+function permute(t, p) {
+  if (isIdentity(p)) return t;
+  const cells = t.cells.map(r => p.map(i => r[i]));
+  return { cols: t.cols.length ? p.map(i => t.cols[i]) : t.cols, rows: t.rows.map(r => p.map(i => r[i])),
+    cells, keys: cells.map(r => '[' + r.join(',') + ']'), width: t.width };
+}
+function perms(n) {
+  const id = [...Array(n).keys()];
+  if (n > 6) return [id];
+  const out = [];
+  const walk = (pre, rest) => { if (!rest.length) out.push(pre); rest.forEach((x, i) => walk([...pre, x], rest.filter((_, j) => j !== i))); };
+  walk([], id);
+  return out; // identity first
+}
+// Column orders to try: by name when names must match, otherwise every order (up to 6 columns).
+function candidateOrders(got, o, expCols) {
+  const id = [...Array(got.width).keys()];
+  if (!o.anyColumnOrder || got.width < 2) return [id];
+  if (o.matchColumns && expCols && expCols.length === got.width) {
+    const p = expCols.map(c => got.cols.indexOf(c));
+    return p.every((x, i) => x >= 0 && p.indexOf(x) === i) ? [p] : [id];
+  }
+  return perms(got.width);
+}
+function alignTo(exp, got, o) {
+  if (exp.width !== got.width || !got.keys.length) return got;
+  let best = got, bestScore = Infinity;
+  for (const p of candidateOrders(got, o, exp.cols)) {
+    const t = permute(got, p);
+    const score = diffIdx(exp.keys, t.keys).length + diffIdx(t.keys, exp.keys).length;
+    if (score < bestScore) { best = t; bestScore = score; if (!score) break; }
+  }
+  return best;
+}
+
+function compare(exp, got0, o) {
+  const got = alignTo(exp, got0, o);
+  const r = compareAligned(exp, got, o);
+  r.got = got;
+  return r;
+}
+function compareAligned(exp, got, o) {
   if (o.matchColumns && exp.cols.length && exp.cols.join('\u0000') !== got.cols.join('\u0000'))
     return { pass: false, msg: `Name your columns ${exp.cols.join(', ')}. Yours are ${got.cols.join(', ') || 'missing'}.` };
   if (exp.width && got.width && exp.width !== got.width)
@@ -438,25 +381,52 @@ const digest = (t, ordered, withCols) => {
 };
 
 function compareHash(exp, got, o) {
-  if (digest(got, o.ordered, o.matchColumns) === exp.hash) return { pass: true };
-  if (o.matchColumns && exp.cols && exp.cols.join('\u0000') !== got.cols.join('\u0000'))
-    return { pass: false, msg: `Name your columns ${exp.cols.join(', ')}. Yours are ${got.cols.join(', ') || 'missing'}.` };
-  if (exp.width && got.width && exp.width !== got.width)
-    return { pass: false, msg: `Expected ${plural(exp.width, 'column')}, but your query returns ${got.width}.` };
-  if (o.ordered && exp.setHash && digest(got, false, o.matchColumns) === exp.setHash)
+  const orders = exp.width === got.width ? candidateOrders(got, o, exp.cols) : [[...Array(got.width).keys()]];
+  const views = orders.map(p => permute(got, p));
+  if (views.some(v => digest(v, o.ordered, o.matchColumns) === exp.hash)) return { pass: true };
+  const g = views[0];
+  if (o.matchColumns && exp.cols && exp.cols.join('\u0000') !== g.cols.join('\u0000'))
+    return { pass: false, msg: `Name your columns ${exp.cols.join(', ')}. Yours are ${g.cols.join(', ') || 'missing'}.` };
+  if (exp.width && g.width && exp.width !== g.width)
+    return { pass: false, msg: `Expected ${plural(exp.width, 'column')}, but your query returns ${g.width}.` };
+  if (o.ordered && exp.setHash && views.some(v => digest(v, false, o.matchColumns) === exp.setHash))
     return { pass: false, msg: 'Right rows, wrong order. Check your ORDER BY.' };
-  if (exp.nrows != null && exp.nrows !== got.keys.length)
-    return { pass: false, msg: `Expected ${plural(exp.nrows, 'row')}, got ${got.keys.length}.` };
-  return { pass: false, msg: 'Your rows don’t match the expected answer.' };
+  if (exp.nrows != null && exp.nrows !== g.keys.length)
+    return { pass: false, msg: `Expected ${plural(exp.nrows, 'row')}, got ${g.keys.length}.` };
+  return { pass: false, msg: 'Your rows don\u2019t match the expected answer.' };
 }
 
-const testsOf = q => (q.tests && q.tests.length ? q.tests : [{}]);
-const optsOf = (q, t) => ({
-  ordered: !!(t.ordered ?? q.ordered ?? false),
-  matchColumns: (t.columns ?? q.columns) === 'match',
-  sortLists: !!(t.sortLists ?? q.sortLists ?? false),
-});
+// A question's own tests, then the assignment's commonTests (unless the question opts out).
+const testsOf = (q, A) => [
+  ...(q.tests && q.tests.length ? q.tests : [{}]),
+  ...(A && Array.isArray(A.commonTests) && q.commonTests !== false ? A.commonTests : []),
+];
+// Options cascade: test, then question, then assignment.
+const optsOf = (q, t, A = {}) => {
+  const pick = k => t[k] ?? q[k] ?? A[k];
+  return { ordered: !!pick('ordered'), matchColumns: pick('columns') === 'match',
+    anyColumnOrder: pick('columnOrder') === 'any', sortLists: !!pick('sortLists') };
+};
 const limitOf = A => Number(A.timeLimitMs) || 5000;
+const weightOf = t => (t.weight == null ? 1 : Number(t.weight));
+const isRule = t => !!(t.forbid || t.require);
+const isOutputTest = t => !isRule(t) && !t.aliases;
+
+// Blank out strings and comments so rule patterns only see the query's own code.
+const codeOnly = s => s.replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`[^`]*`|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,
+  m => (m[0] === '/' ? ' ' : m[0] + m[0]));
+
+function ruleTest(t, answer) {
+  let forbid, require;
+  try {
+    forbid = t.forbid && new RegExp(t.forbid, t.flags ?? 'i');
+    require = t.require && new RegExp(t.require, t.flags ?? 'i');
+  } catch (e) { return { status: 'setup', msg: 'A rule pattern in the assignment is invalid: ' + e.message }; }
+  const code = codeOnly(answer);
+  if (forbid && forbid.test(code)) return { status: 'fail', msg: t.message || 'Your query uses something this question doesn\u2019t allow.' };
+  if (require && !require.test(code)) return { status: 'fail', msg: t.message || 'Your query is missing something this question asks for.' };
+  return { status: 'pass' };
+}
 
 // Fresh graph -> seed -> run one query -> optional check query.
 async function produce(ctx, q, t, query, isStudent) {
@@ -505,7 +475,7 @@ async function produce(ctx, q, t, query, isStudent) {
 async function expectedFor(ctx, q, t, ti) {
   const key = q.id + '#' + ti;
   if (ctx.cache.has(key)) return ctx.cache.get(key);
-  const o = optsOf(q, t);
+  const o = optsOf(q, t, ctx.A);
   let exp;
   if (t.expectedHash) {
     exp = { hash: t.expectedHash, setHash: t.expectedSetHash, nrows: t.expectedRows, width: t.expectedWidth, cols: t.expectedColumns };
@@ -520,36 +490,45 @@ async function expectedFor(ctx, q, t, ti) {
 }
 
 async function gradeTest(ctx, q, t, ti, answer) {
-  const o = optsOf(q, t);
+  if (isRule(t)) return ruleTest(t, answer);
   let exp, got;
   try {
-    exp = await expectedFor(ctx, q, t, ti);
+    if (!t.aliases) exp = await expectedFor(ctx, q, t, ti);
     got = await produce(ctx, q, t, answer, true);
   } catch (e) {
     if (e instanceof SetupError) return { status: 'setup', msg: e.message };
     throw e;
   }
   if (got.error) return { status: 'error', msg: got.error };
+  if (t.aliases) {
+    const bad = (got.columns || []).filter(c => /[.()[\]{}]/.test(c));
+    return bad.length
+      ? { status: 'fail', msg: t.message || `Give every column a name with AS. Columns without one: ${bad.join(', ')}.` }
+      : { status: 'pass' };
+  }
+  const o = optsOf(q, t, ctx.A);
   const g = tableOf(got, o.sortLists);
   const r = exp.hash ? compareHash(exp, g, o) : compare(exp, g, o);
-  return { status: r.pass ? 'pass' : 'fail', ...r, got: g, exp: exp.hash ? null : exp };
+  return { status: r.pass ? 'pass' : 'fail', ...r, got: r.got || g, exp: exp.hash ? null : exp };
 }
 
 async function gradeSubmission(ctx, answers, onTick) {
   const out = [];
   for (const q of ctx.A.questions) {
-    const tests = testsOf(q), answer = answers[q.id];
+    const tests = testsOf(q, ctx.A), answer = answers[q.id];
     const res = { q, answer, tests: [] };
     for (let i = 0; i < tests.length; i++) {
       const t = tests[i];
       const name = t.name || (tests.length > 1 ? `Test ${i + 1}` : 'Output matches');
       const r = answer ? await gradeTest(ctx, q, t, i, answer) : { status: 'missing', msg: 'No answer submitted.' };
-      res.tests.push({ name, hidden: !!t.hidden, ...r });
+      res.tests.push({ name, hidden: !!t.hidden, weight: weightOf(t), ...r });
       if (onTick) onTick();
     }
+    const total = res.tests.reduce((s, x) => s + x.weight, 0);
+    const won = res.tests.reduce((s, x) => s + (x.status === 'pass' ? x.weight : 0), 0);
     res.points = q.points ?? 1;
     res.passed = res.tests.filter(x => x.status === 'pass').length;
-    res.score = Math.round(res.points * res.passed / tests.length * 100) / 100;
+    res.score = total ? Math.round(res.points * won / total * 100) / 100 : 0;
     out.push(res);
   }
   return out;
@@ -558,12 +537,16 @@ async function gradeSubmission(ctx, answers, onTick) {
 // Replace reference queries and literal answers with hashes of the expected output.
 async function bake(ctx) {
   const A = structuredClone(ctx.A);
+  delete A.commonTests;
   for (let qi = 0; qi < ctx.A.questions.length; qi++) {
-    const q = ctx.A.questions[qi], bq = A.questions[qi];
-    bq.tests = structuredClone(testsOf(q));
+    const q = ctx.A.questions[qi], bq = A.questions[qi], tests = testsOf(q, ctx.A);
+    bq.tests = structuredClone(tests);
+    delete bq.commonTests;
     for (let ti = 0; ti < bq.tests.length; ti++) {
-      const t = bq.tests[ti], o = optsOf(q, t);
-      const exp = await expectedFor(ctx, q, testsOf(q)[ti], ti);
+      const t = bq.tests[ti];
+      if (!isOutputTest(t)) continue;
+      const o = optsOf(q, t, ctx.A);
+      const exp = await expectedFor(ctx, q, tests[ti], ti);
       if (exp.hash) continue;
       Object.assign(t, {
         expectedHash: digest(exp, o.ordered, o.matchColumns),
@@ -598,6 +581,8 @@ function fmtVal(v, top = true) {
   return '{' + Object.entries(v).map(([k, x]) => `${k}: ${fmtVal(x, false)}`).join(', ') + '}';
 }
 
+const desktopCSV = (folder, items) => toCSV([['name', 'description', 'query', 'id', 'parentId', 'isFolder', 'isProtected'],
+  [folder, '', '', 0, '', 'true', 'false'], ...items.map(([name, query], i) => [name, '', query, i + 1, 0, 'false', 'false'])]);
 const toCSV = rows => rows.map(r => r.map(v => {
   v = String(v ?? '');
   return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
@@ -740,8 +725,8 @@ function engineStatus(s, m) {
 
 const ctx = { eng: null, A: null, cache: new Map() };
 let lastResults = null, book = [], busy = false;
-const DEFAULT_A = JSON.parse($('#assignment').textContent);
-const EXAMPLE = $('#example-csv').textContent.replace(/^\s*\n/, '');
+const DEFAULT_A = $('#assignment') ? JSON.parse($('#assignment').textContent) : null;
+const EXAMPLE = $('#example-csv') ? $('#example-csv').textContent.replace(/^\s*\n/, '') : '';
 
 function progress(m) { $('#progress').textContent = m; }
 function setBusy(b) {
@@ -770,22 +755,26 @@ function loadAssignment(A, isExample) {
   const pts = sum(A.questions, q => q.points ?? 1);
   $('#count').textContent = `${plural(A.questions.length, 'question')} · ${fmtNum(pts)} points`;
   $('#qs').innerHTML = A.questions.map(q => {
-    const tests = testsOf(q), o = optsOf(q, {});
+    const tests = testsOf(q, A), o = optsOf(q, {}, A);
     const ps = [...new Set(tests.flatMap(t => Object.keys(t.params || {})))];
+    const rules = tests.filter(t => !isOutputTest(t)).map(t => t.name).filter(Boolean);
     const notes = [
       q.write ? 'Changes the graph; graded by inspecting the graph afterwards' : 'Read-only query',
       o.ordered ? 'Row order matters' : 'Any row order',
+      o.matchColumns ? 'Column names are checked' : '',
       ps.length ? 'Uses ' + ps.map(p => '$' + p).join(', ') : '',
       plural(tests.length, 'test'),
     ].filter(Boolean);
+    if (rules.length) notes.push('Checks: ' + rules.join('; '));
     const p = q.points ?? 1;
     return `<li><div class="qh"><span>${esc(q.id)}</span><span>${esc(fmtNum(p))} ${p === 1 ? 'point' : 'points'}</span></div>
       <p>${fmtPrompt(q.prompt || '')}</p><p class="tag">${notes.map(esc).join(' · ')}</p></li>`;
   }).join('');
+  for (const el of document.querySelectorAll('.eg-id')) el.textContent = A.questions[0].id;
   $('#example').hidden = !isExample;
   $('#results').hidden = true;
-  $('#check-out').innerHTML = '';
-  book = []; $('#book').innerHTML = ''; $('#dl-book').hidden = true;
+  book = [];
+  if ($('#inst')) { $('#check-out').innerHTML = ''; $('#book').innerHTML = ''; $('#dl-book').hidden = true; }
 }
 
 // ---- Results ----
@@ -822,13 +811,14 @@ function renderTest(x) {
     <div><b>${esc(x.name)}</b>${x.hidden ? ' <span class="tag">· hidden</span>' : ''}${body}</div></li>`;
 }
 
-function renderResults(results, label, warn = []) {
+function renderResults(results, label, warn = [], how = '') {
   lastResults = { results, label };
   const score = sum(results, r => r.score), max = sum(results, r => r.points);
   const tests = results.flatMap(r => r.tests), passed = tests.filter(t => t.status === 'pass').length;
   $('#summary').innerHTML = `<div class="score"><b>${fmtNum(score)}</b><span>/ ${fmtNum(max)} points</span></div>
     <div class="bar"><i style="width:${max ? (score / max) * 100 : 0}%"></i></div>
     <p class="msg">${passed} of ${plural(tests.length, 'test')} passed${label ? ' · ' + esc(label) : ''}</p>
+    ${how ? `<p class="msg">${esc(how)} Each question below shows the query that was graded for it.</p>` : ''}
     ${warn.length ? `<ul class="warn">${warn.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}`;
   $('#qresults').innerHTML = results.map(r => `<article class="qr">
       <header><h3>${esc(r.q.id)}</h3><b>${fmtNum(r.score)} / ${fmtNum(r.points)}</b></header>
@@ -847,15 +837,15 @@ function resultsCSV(results) {
 
 async function gradeText(text, label) {
   if (!ctx.A || busy) return;
-  const { answers, warn } = readSubmission(text, ctx.A.questions.map(q => q.id));
-  const total = sum(ctx.A.questions, q => testsOf(q).length);
+  const { answers, warn, how } = readSubmission(text, ctx.A.questions.map(q => q.id), ctx.A);
+  const total = sum(ctx.A.questions, q => testsOf(q, ctx.A).length);
   let done = 0;
   setBusy(true);
   progress($('#engine').dataset.s === 'ready' ? `Grading… 0 / ${total} tests` : 'Waiting for the engine to load…');
   try {
     const results = await gradeSubmission(ctx, answers, () => progress(`Grading… ${++done} / ${total} tests`));
     progress('');
-    renderResults(results, label, warn);
+    renderResults(results, label, warn, how);
   } catch (e) {
     progress('Grading stopped: ' + e.message);
   } finally { setBusy(false); }
@@ -876,7 +866,7 @@ $('#file').addEventListener('change', async e => {
   if (f) gradeText(await f.text(), f.name);
 });
 $('#example').onclick = () => gradeText(EXAMPLE, 'example submission');
-$('#template').onclick = () => ctx.A && download('answers.csv', toCSV([['question_id', 'cypher'], ...ctx.A.questions.map(q => [q.id, ''])]));
+$('#template').onclick = () => ctx.A && download((ctx.A.folder || 'answers') + '.csv', desktopCSV(ctx.A.folder || 'Lab', ctx.A.questions.map(q => [q.id, ''])));
 $('#dl-results').onclick = () => lastResults && download('results.csv', resultsCSV(lastResults.results));
 $('#retry').onclick = () => ctx.eng.start();
 
@@ -909,76 +899,13 @@ $('#run').onclick = async () => {
 };
 $('#pg').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('#run').click(); } });
 
-// ---- Instructor tools ----
-$('#load-a').addEventListener('change', async e => {
-  const f = e.target.files[0];
-  e.target.value = '';
-  if (!f) return;
-  try { loadAssignment(JSON.parse(await f.text()), false); $('#boot-error').hidden = true; $('#check-out').innerHTML = `<p class="ok">Loaded ${esc(f.name)}.</p>`; }
-  catch (err) { $('#check-out').innerHTML = `<p class="bad">Couldn't load ${esc(f.name)}: ${esc(err.message)}</p>`; }
-});
-
-$('#check-a').onclick = async () => {
-  if (!ctx.A || busy) return;
-  setBusy(true);
-  const out = $('#check-out'), lines = [];
-  out.innerHTML = '<p class="msg">Running every reference query…</p>';
-  ctx.cache = new Map();
-  for (const q of ctx.A.questions) {
-    for (const [i, t] of testsOf(q).entries()) {
-      const name = `${q.id} · ${t.name || 'Test ' + (i + 1)}`;
-      try {
-        const exp = await expectedFor(ctx, q, t, i);
-        const n = exp.keys ? exp.keys.length : exp.nrows;
-        lines.push(`<li><span class="ok">OK</span> ${esc(name)}: ${n == null ? 'hashed answer' : plural(n, 'row')}${exp.keys && !n ? ' <span class="bad">(empty: is that intended?)</span>' : ''}</li>`);
-      } catch (e) { lines.push(`<li><span class="bad">Problem</span> ${esc(name)}: ${esc(e.message)}</li>`); }
-    }
-  }
-  out.innerHTML = `<ul>${lines.join('')}</ul>`;
-  setBusy(false);
-};
-
-$('#bake').onclick = async () => {
-  if (!ctx.A || busy) return;
-  setBusy(true);
+async function loadFromFile(f, report) {
   try {
-    const A = await bake(ctx);
-    download('assignment.student.json', JSON.stringify(A, null, 2), 'application/json');
-    $('#check-out').innerHTML = '<p class="ok">Exported assignment.student.json. Reference queries are removed and answers are stored as hashes.</p>';
-  } catch (e) { $('#check-out').innerHTML = `<p class="bad">Export failed: ${esc(e.message)}</p>`; }
-  setBusy(false);
-};
-
-$('#batch').addEventListener('change', async e => {
-  const files = [...e.target.files];
-  e.target.value = '';
-  if (!files.length || !ctx.A || busy) return;
-  setBusy(true);
-  book = [];
-  const out = $('#book');
-  try {
-    for (const [i, f] of files.entries()) {
-      out.innerHTML = `<p class="msg">Grading ${i + 1} of ${files.length}: ${esc(f.name)}</p>`;
-      const { answers, warn } = readSubmission(await f.text(), ctx.A.questions.map(q => q.id));
-      book.push({ file: f.name, warn, results: await gradeSubmission(ctx, answers) });
-    }
-    const qs = ctx.A.questions, max = sum(qs, q => q.points ?? 1);
-    out.innerHTML = `<div class="scroll"><table><thead><tr><th>File</th>${qs.map(q => `<th>${esc(q.id)}</th>`).join('')}<th>Total / ${fmtNum(max)}</th><th></th></tr></thead><tbody>
-      ${book.map((b, i) => `<tr><td>${esc(b.file)}</td>${b.results.map(r => `<td>${fmtNum(r.score)}</td>`).join('')}<td><b>${fmtNum(sum(b.results, r => r.score))}</b></td>
-      <td><button data-view="${i}">View</button></td></tr>`).join('')}</tbody></table></div>`;
-    $('#dl-book').hidden = false;
-  } catch (err) { out.innerHTML = `<p class="bad">Batch grading stopped: ${esc(err.message)}</p>`; }
-  setBusy(false);
-});
-$('#book').addEventListener('click', e => {
-  const i = e.target.dataset && e.target.dataset.view;
-  if (i !== undefined) renderResults(book[i].results, book[i].file, book[i].warn);
-});
-$('#dl-book').onclick = () => {
-  const qs = ctx.A.questions;
-  download('gradebook.csv', toCSV([['file', ...qs.map(q => q.id), 'total', 'max'],
-    ...book.map(b => [b.file, ...b.results.map(r => r.score), fmtNum(sum(b.results, r => r.score)), sum(qs, q => q.points ?? 1)])]));
-};
+    loadAssignment(JSON.parse(await f.text()), false);
+    $('#boot-error').hidden = true;
+    report.innerHTML = `<p class="ok">Loaded ${esc(f.name)}.</p>`;
+  } catch (err) { report.innerHTML = `<p class="bad">Couldn't load ${esc(f.name)}: ${esc(err.message)}</p>`; }
+}
 
 // ---- Start ----
 (async () => {
@@ -988,10 +915,29 @@ $('#dl-book').onclick = () => {
       const r = await fetch(src);
       if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
       loadAssignment(await r.json(), false);
-    } else loadAssignment(structuredClone(DEFAULT_A), true);
+    } else if (DEFAULT_A) loadAssignment(structuredClone(DEFAULT_A), true);
+    else {
+      const box = $('#boot-error');
+      box.hidden = false;
+      box.innerHTML = '<p><b>No assignment selected.</b> Open the link your instructor shared: it ends with <code>?assignment=</code> and the lab\u2019s file name.</p>';
+    }
   } catch (e) {
-    $('#boot-error').hidden = false;
-    $('#boot-error').textContent = `Couldn't load the assignment "${src}": ${e.message}`;
+    // A page opened from a file can't read other files, so a ?assignment= link needs a web server.
+    const fromFile = location.protocol === 'file:';
+    const box = $('#boot-error');
+    box.hidden = false;
+    box.innerHTML = `<p><b>Couldn't load the assignment "${esc(src)}"</b> (${esc(e.message)}).</p>
+      <p>${fromFile
+        ? `This page was opened from a file, and browsers don't let such a page read other files. Start a web server in this folder
+           (<code>py -m http.server 8000</code>) and open <code>http://localhost:8000/?assignment=${esc(src)}</code>, or choose the file below.`
+        : 'Check that the file is at that path. File names are case-sensitive on most web hosts, including GitHub Pages.'}</p>
+      <div class="row"><label class="btn">Choose the assignment file<input type="file" id="boot-pick" accept=".json,application/json" class="vh"></label></div>
+      <div id="boot-pick-out"></div>`;
+    $('#boot-pick').addEventListener('change', ev => {
+      const f = ev.target.files[0];
+      ev.target.value = '';
+      if (f) loadFromFile(f, $('#boot-pick-out'));
+    });
   }
 })();
 ctx.eng = new Engine(new URL(params.get('engine') || DEFAULT_ENGINE, location.href).href, engineStatus);
