@@ -1412,7 +1412,7 @@
       "id": "Ex4-15",
       "points": 1,
       "rows": 3,
-      "prompt": "Which movies have no tagline? Return their titles. (→ 3 rows)",
+      "prompt": "Which movies have no tagline? Return their titles. (→ 1 row)",
       "tests": [
         {
           "name": "Movies graph",
