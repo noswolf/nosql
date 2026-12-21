@@ -1,18 +1,21 @@
 # 06026207 & 06016414 NoSQL Database Systems - Cypher Lab Autograder
 
-Check your Cypher answers for the Neo4j labs before you hand them in. The
-autograder runs entirely in your web browser: your file is never uploaded anywhere.
+Check your Cypher answers for the Neo4j labs before you hand them in. 
+
+The autograder runs entirely in your web browser: your file is never uploaded anywhere.
 
 ## Open your exercise
 
 | Exercise | Link |
 |---|---|
-| Lab 2 · Exercise 3: Filtering queries using relationships | https://noswolf.github.io/nosql/?assignment=labs/exercise3.json |
-| Lab 2 · Exercise 4: Filtering queries with WHERE | https://noswolf.github.io/nosql/?assignment=labs/exercise4.json |
+| Lab 2 Exercise 3: Filtering queries using relationships | [Ex3](https://noswolf.github.io/nosql/?assignment=labs/exercise3.json) |
+| Lab 2 Exercise 4: Filtering queries with WHERE | [Ex4](https://noswolf.github.io/nosql/?assignment=labs/exercise4.json) |
+| Lab 3 Exercise 5: Sorting and Limiting Results | [Ex5](https://noswolf.github.io/nosql/?assignment=labs/exercise5.json) |
+| Lab 3 Exercise 6: Multiple Patterns in Queries | [Ex6](https://noswolf.github.io/nosql/?assignment=labs/exercise6.json) |
+| Lab 3 Exercise 7: Traversing Paths | [Ex7](https://noswolf.github.io/nosql/?assignment=labs/exercise7.json) |
+| Lab 3 Exercise 8: Aggregation Functions | [Ex8](https://noswolf.github.io/nosql/?assignment=labs/exercise8.json) |
 
-Use the full link. Without the `?assignment=…` part the page says "No assignment selected".
-
-The first visit downloads the graph engine (about 10 MB), so give it a moment.
+Note: The first visit downloads the graph engine (about 10 MB), so give it a moment.
 Later visits are faster.
 
 ## Step by step
