@@ -11,14 +11,14 @@ The autograder runs entirely in your web browser: your file is never uploaded an
 # For Wednesday Section only
 ## Open your exercise
 
-| Exercise | Link (DSBA) | Link (IT) |
-|---|---|---|
-| Lab 2 Exercise 3: Filtering queries using relationships | [Ex3](https://noswolf.github.io/nosql/?assignment=labs/exercise3.json) | [Ex3](https://noswolf.github.io/nosql/workchecker/#/a/EX-03) |
-| Lab 2 Exercise 4: Filtering queries with WHERE | [Ex4](https://noswolf.github.io/nosql/?assignment=labs/exercise4.json) | [Ex4](https://noswolf.github.io/nosql/workchecker/#/a/EX-04) |
-| Lab 3 Exercise 5: Sorting and Limiting Results | [Ex5](https://noswolf.github.io/nosql/?assignment=labs/exercise5.json) | [Ex5](https://noswolf.github.io/nosql/workchecker/#/a/EX-05) |
-| Lab 3 Exercise 6: Multiple Patterns in Queries | [Ex6](https://noswolf.github.io/nosql/?assignment=labs/exercise6.json) | [Ex6](https://noswolf.github.io/nosql/workchecker/#/a/EX-06) |
-| Lab 3 Exercise 7: Traversing Paths | [Ex7](https://noswolf.github.io/nosql/?assignment=labs/exercise7.json) | [Ex7](https://noswolf.github.io/nosql/workchecker/#/a/EX-07) |
-| Lab 3 Exercise 8: Aggregation Functions | [Ex8](https://noswolf.github.io/nosql/?assignment=labs/exercise8.json) | [Ex8](https://noswolf.github.io/nosql/workchecker/#/a/EX-08) |
+| Exercise | Link |
+|---|---|
+| Lab 2 Exercise 3: Filtering queries using relationships | [Ex3](https://noswolf.github.io/nosql/?assignment=labs/exercise3.json) |
+| Lab 2 Exercise 4: Filtering queries with WHERE | [Ex4](https://noswolf.github.io/nosql/?assignment=labs/exercise4.json) |
+| Lab 3 Exercise 5: Sorting and Limiting Results | [Ex5](https://noswolf.github.io/nosql/?assignment=labs/exercise5.json) |
+| Lab 3 Exercise 6: Multiple Patterns in Queries | [Ex6](https://noswolf.github.io/nosql/?assignment=labs/exercise6.json) |
+| Lab 3 Exercise 7: Traversing Paths | [Ex7](https://noswolf.github.io/nosql/?assignment=labs/exercise7.json) |
+| Lab 3 Exercise 8: Aggregation Functions | [Ex8](https://noswolf.github.io/nosql/?assignment=labs/exercise8.json) |
 
 Note: The first visit downloads the graph engine (about 10 MB), so give it a moment.
 Later visits are faster.
