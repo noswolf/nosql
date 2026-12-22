@@ -4,6 +4,11 @@ Check your Cypher answers for the Neo4j labs before you hand them in.
 
 The autograder runs entirely in your web browser: your file is never uploaded anywhere.
 
+# For Tuesday Section only
+
+[Autograder](https://noswolf.github.io/nosql/workchecker/index.html)
+
+# For Wednesday Section only
 ## Open your exercise
 
 | Exercise | Link |
